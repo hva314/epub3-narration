@@ -2,9 +2,11 @@
 // "time heard of time in all" before the speech engine has heard it. The page cannot ask the
 // browser (its Content-Security-Policy has no media-src, so no <audio> element plays a file),
 // so this reads the headers itself: an MP3's Xing/Info or VBRI frame count, or the bit rate of a
-// constant-bit-rate file; an MP4's (M4A, M4B) movie header. It is an estimate for display only;
-// each track's real length comes from the engine when it finishes.
+// constant-bit-rate file; an MP4's (M4A, M4B, MP4) movie header, which for a video is the longest
+// track's length. It is an estimate for display only; each track's real length comes from the
+// engine when it finishes.
 import { frameHeader } from '../engine/mp3.ts';
+import { isMp4 } from '../engine/mp4.ts';
 
 const HEAD_BYTES = 64 * 1024;
 
@@ -80,8 +82,8 @@ async function mp4Duration(file: File): Promise<number | null> {
 /** The file's playing time in milliseconds, or null when its headers do not say. */
 export async function probeDuration(file: File): Promise<number | null> {
   try {
-    const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
-    const ms = ext === '.mp3' ? await mp3Duration(file) : await mp4Duration(file);
+    // MP4 or MP3 as the engine decides it: from the first bytes, then the name.
+    const ms = isMp4(await bytesOf(file, 0, 12), file.name) ? await mp4Duration(file) : await mp3Duration(file);
     return ms !== null && Number.isFinite(ms) && ms > 0 ? ms : null;
   } catch {
     return null;

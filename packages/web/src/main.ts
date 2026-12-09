@@ -85,7 +85,7 @@ function refresh(): void {
   $<HTMLElement>('#audio-more-button').hidden = !listed;
   $<HTMLElement>('#audio-hint').textContent = listed
     ? 'Choosing files replaces the list; adding or dropping files puts them after it.'
-    : 'or drop them here. MP3, M4A or M4B; they are put in order by name.';
+    : 'or drop them here. MP3, M4A, M4B or MP4; they are put in order by name.';
   const durations = tracks.durations();
   const total = durations.reduce<number>((sum, ms) => sum + (ms ?? 0), 0);
   const known = durations.every((ms) => ms !== null) && total > 0;
@@ -143,7 +143,7 @@ function addAudio(files: readonly File[], mode: 'add' | 'replace'): void {
   const { skipped, duplicates } = tracks.add(files, mode);
   const problem = $<HTMLElement>('#audio-problem');
   const lines: string[] = [];
-  if (skipped.length > 0) lines.push(`Left out, as they are not MP3, M4A or M4B files: ${skipped.join(', ')}.`);
+  if (skipped.length > 0) lines.push(`Left out, as they are not MP3, M4A, M4B or MP4 files: ${skipped.join(', ')}.`);
   if (duplicates.length > 0) lines.push(`Already in the list: ${duplicates.join(', ')}.`);
   problem.textContent = lines.join(' ');
   problem.hidden = lines.length === 0;

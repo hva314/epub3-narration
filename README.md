@@ -80,7 +80,7 @@ nothing to install.
   </picture>
 </p>
 
-- **Input:** an EPUB and its audiobook as MP3, M4B or M4A files. The page lists the files in
+- **Input:** an EPUB and its audiobook as MP3, M4B, M4A or MP4 files. The page lists the files in
   name order (Chapter 2 before Chapter 10), and you can reorder them. Files with DRM cannot be
   read.
 - **Language:** English books only, for now. For Vietnamese, use the command-line tool below.

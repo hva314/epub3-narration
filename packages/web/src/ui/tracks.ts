@@ -8,8 +8,8 @@ import { clock, megabytes } from './format.ts';
 
 export type TrackState = 'ready' | 'waiting' | 'listening' | 'heard' | 'given';
 
-/** Audio the page accepts: MP3, and AAC in MP4 (M4A, M4B). */
-export const AUDIO_EXTENSIONS = ['.mp3', '.m4a', '.m4b'];
+/** Audio the page accepts: MP3, and AAC or MP3 in MP4 (M4A, M4B, MP4; an MP4's first audio track). */
+export const AUDIO_EXTENSIONS = ['.mp3', '.m4a', '.m4b', '.mp4'];
 export const isAudio = (file: File): boolean => AUDIO_EXTENSIONS.some((ext) => file.name.toLowerCase().endsWith(ext));
 
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
