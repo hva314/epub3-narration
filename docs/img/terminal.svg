@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="785" height="579" viewBox="0 0 785 579" role="img" aria-label="Terminal: epub3-narration make carol.epub --audio stave1-5min.mp3">
+  <style>
+    text { font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace; white-space: pre; }
+    .o { fill: #c9d1d9; } .d { fill: #6e7681; } .p { fill: #e3b341; } .c { fill: #f0f6fc; font-weight: 600; }
+  </style>
+  <rect width="100%" height="100%" rx="10" fill="#0d1117"/>
+  <rect x="0.5" y="0.5" width="784" height="578" rx="10" fill="none" stroke="#30363d"/>
+  <path d="M0.5 34H784" stroke="#21262d"/>
+  <circle cx="20" cy="17" r="5.5" fill="#ff5f57"/><circle cx="38" cy="17" r="5.5" fill="#febc2e"/><circle cx="56" cy="17" r="5.5" fill="#28c840"/>
+  <text x="18.0" y="65" class="p" textLength="7.8" lengthAdjust="spacingAndGlyphs">$</text><text x="33.6" y="65" class="c" textLength="429.0" lengthAdjust="spacingAndGlyphs">epub3-narration make carol.epub --audio stave1-5min.mp3</text>
+  <text x="18.0" y="84" class="o" textLength="702.0" lengthAdjust="spacingAndGlyphs">A Christmas Carol in Prose; Being a Ghost Story of Christmas: 2232 sentences in 4 sections</text>
+  <text x="33.6" y="103" class="o" textLength="343.2" lengthAdjust="spacingAndGlyphs">using English (Zipformer small) (Apache-2.0)</text>
+  <text x="33.6" y="122" class="o" textLength="569.4" lengthAdjust="spacingAndGlyphs">downloading en-zipformer-small/encoder-epoch-99-avg-1.int8.onnx (24.8 MB)</text>
+  <text x="33.6" y="141" class="o" textLength="553.8" lengthAdjust="spacingAndGlyphs">downloading en-zipformer-small/joiner-epoch-99-avg-1.int8.onnx (0.2 MB)</text>
+  <text x="33.6" y="160" class="o" textLength="522.6" lengthAdjust="spacingAndGlyphs">downloading en-zipformer-small/decoder-epoch-99-avg-1.onnx (2.0 MB)</text>
+  <text x="33.6" y="179" class="o" textLength="390.0" lengthAdjust="spacingAndGlyphs">downloading en-zipformer-small/tokens.txt (0.0 MB)</text>
+  <text x="33.6" y="198" class="o" textLength="366.6" lengthAdjust="spacingAndGlyphs">downloading silero-vad/silero_vad.onnx (0.6 MB)</text>
+  <text x="18.0" y="217" class="o" textLength="218.4" lengthAdjust="spacingAndGlyphs">transcribing stave1-5min.mp3</text>
+  <text x="33.6" y="236" class="d" textLength="7.8" lengthAdjust="spacingAndGlyphs">⋮</text>
+  <text x="33.6" y="255" class="o" textLength="171.6" lengthAdjust="spacingAndGlyphs">stave1-5min.mp3: 104 s</text>
+  <text x="33.6" y="274" class="o" textLength="405.6" lengthAdjust="spacingAndGlyphs">match so far: 22 sentences, 68% of words in the book</text>
+  <text x="33.6" y="293" class="d" textLength="7.8" lengthAdjust="spacingAndGlyphs">⋮</text>
+  <text x="33.6" y="312" class="o" textLength="171.6" lengthAdjust="spacingAndGlyphs">stave1-5min.mp3: 167 s</text>
+  <text x="33.6" y="331" class="o" textLength="405.6" lengthAdjust="spacingAndGlyphs">match so far: 36 sentences, 74% of words in the book</text>
+  <text x="33.6" y="350" class="d" textLength="7.8" lengthAdjust="spacingAndGlyphs">⋮</text>
+  <text x="33.6" y="369" class="o" textLength="171.6" lengthAdjust="spacingAndGlyphs">stave1-5min.mp3: 230 s</text>
+  <text x="33.6" y="388" class="o" textLength="405.6" lengthAdjust="spacingAndGlyphs">match so far: 46 sentences, 78% of words in the book</text>
+  <text x="33.6" y="407" class="d" textLength="7.8" lengthAdjust="spacingAndGlyphs">⋮</text>
+  <text x="33.6" y="426" class="o" textLength="171.6" lengthAdjust="spacingAndGlyphs">stave1-5min.mp3: 293 s</text>
+  <text x="33.6" y="445" class="o" textLength="405.6" lengthAdjust="spacingAndGlyphs">match so far: 56 sentences, 81% of words in the book</text>
+  <text x="18.0" y="464" class="o" textLength="351.0" lengthAdjust="spacingAndGlyphs">66 of 2232 sentences have narration (partial)</text>
+  <text x="33.6" y="483" class="o" textLength="171.6" lengthAdjust="spacingAndGlyphs">overlays: 1/1 sections</text>
+  <text x="18.0" y="502" class="o" textLength="429.0" lengthAdjust="spacingAndGlyphs">carol (read-along).epub.part: 3040360 bytes, 26 entries</text>
+  <text x="18.0" y="521" class="o" textLength="748.8" lengthAdjust="spacingAndGlyphs">wrote /tmp/epub3-narration-demo/carol (read-along).epub (2.9 MB, sha256 caa9e32a97e32fcbc4e8f161</text>
+  <text x="18.0" y="540" class="o" textLength="319.8" lengthAdjust="spacingAndGlyphs">709c92494fb07def32248c597979cf5102752ff7)</text>
+  <text x="33.6" y="559" class="o" textLength="304.2" lengthAdjust="spacingAndGlyphs">66 cues, 1 overlays, 285 s of narration</text>
+</svg>

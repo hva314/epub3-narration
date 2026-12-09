@@ -1,17 +1,65 @@
 # epub3-narration
 
 Turn an **EPUB** and its **audiobook** into an **EPUB 3 with Media Overlays**: a read-along
-book where the sentence being narrated is highlighted as the audio plays, in any reading
-system that supports EPUB 3 narration.
+book where the sentence being narrated is highlighted as the audio plays, in reading systems
+that support EPUB 3 narration.
+
+<p align="center">
+  <img src="docs/img/read-along.gif" width="720" alt="A page of A Christmas Carol. As the narrator reads the first paragraph, each sentence is highlighted in turn, from 'Marley was dead: to begin with.' to 'Old Marley was as dead as a door-nail.'">
+</p>
+<p align="center"><sub>
+  A book this tool made from <em>A Christmas Carol</em> (Project Gutenberg) and its LibriVox
+  recording, playing in <a href="https://github.com/johnfactotum/foliate-js">foliate-js</a>.
+  The frames are captured from the real playback (<code>pnpm readme-assets</code>), each shown
+  for as long as the narrator takes to read its sentence.
+</sub></p>
 
 The tool transcribes the audiobook on your own computer, matches the narration to the book's
-sentences, and writes the timing into the book as SMIL files. Your book and audio never leave
-your machine; the only download is the speech model, once.
+sentences, and writes the timing into the book. Your book and audio never leave your machine;
+the only download is the speech model, once.
 
-```sh
-pnpm epub3-narration make "A Christmas Carol.epub" --audio "a-christmas-carol.m4b"
-# → "A Christmas Carol (read-along).epub"
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph text ["Your EPUB"]
+    epub["EPUB 2 or 3"] --> upgrade["Upgrade to EPUB 3<br/>if needed"] --> split["Split into<br/>sentences"]
+  end
+  subgraph speech ["Your audiobook"]
+    audio["MP3, M4A, M4B,<br/>Ogg, AAC"] --> decode["Decode to 16 kHz<br/>(ffmpeg)"] --> vad["Find the speech<br/>(Silero VAD)"] --> asr["Recognise words<br/>and their times<br/>(sherpa-onnx)"]
+  end
+  transcript["Your transcripts<br/>(optional)"] -.-> align
+  split --> align["Match the words<br/>to the sentences"]
+  asr --> align
+  align --> build["Wrap the sentences,<br/>write SMIL,<br/>update the package"]
+  build --> out["EPUB 3 with<br/>Media Overlays"]
+  align -.->|"align writes"| cues[("cue file")]
+  cues -.->|"build reads"| build
 ```
+
+Speech recognition gives words with times. The aligner finds where those words fall in the
+book's text, so audio that is not in the book (an intro, closing credits) is passed over, a
+skipped chapter or an abridged reading keeps the timing of the rest, and numbers printed as
+digits still match the words the narrator says. Each matched sentence gets the time span the
+narrator spends on it.
+
+### What it writes into the book
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/anatomy-dark.svg">
+  <img src="docs/img/anatomy-light.svg" alt="One narrated sentence. In the chapter, 'Marley was dead: to begin with.' is wrapped in span id fr-s5. In readalong/0001.smil, a par element points at chapter.xhtml#fr-s5 and at audio/0001.mp3 from clipBegin 18.236s to clipEnd 20.060s. On the audio's waveform that clip sits between the sentences fr-s4 and fr-s6. In content.opf the chapter's item names its overlay, fr-ra-mo-0001, and media:active-class names the class readers add to the sentence being read.">
+</picture>
+
+<sub>One sentence from the sample book above, with its real values; only the chapter's file name
+is shortened.</sub>
+
+- Each narrated sentence is wrapped in a `<span>` with an id. Nothing else in the text changes.
+- Each chapter with narration gets a SMIL file: one `<par>` per sentence, pointing at the
+  sentence and at the clip of the audio that reads it.
+- The audio goes into the book as it is, not re-encoded, and stored without compression so
+  reading systems can play it in place.
+- The package (`content.opf`) links each chapter to its SMIL file, gives every duration, and
+  names the CSS class that reading systems put on the sentence being read.
 
 ## Requirements
 
@@ -30,27 +78,39 @@ git clone https://github.com/hva314/epub3-narration.git
 cd epub3-narration
 pnpm install
 pnpm build
-pnpm epub3-narration --help
+alias epub3-narration="node $PWD/packages/cli/bin/epub3-narration.mjs"
+epub3-narration --help
 ```
+
+The alias lets you run the tool from any folder, with paths relative to where you are. It lasts
+for this shell; add the same line to your shell's startup file (`~/.bashrc`, `~/.zshrc`) to keep
+it. Without it, run `node <repo>/packages/cli/bin/epub3-narration.mjs` instead.
 
 ## Quick start
 
 One audiobook file:
 
 ```sh
-pnpm epub3-narration make book.epub --audio book.m4b
+epub3-narration make book.epub --audio book.m4b
+# → "book (read-along).epub"
 ```
 
 An audiobook in several files, in book order:
 
 ```sh
-pnpm epub3-narration make book.epub --audio 01.mp3 --audio 02.mp3 --audio 03.mp3
+epub3-narration make book.epub --audio 01.mp3 --audio 02.mp3 --audio 03.mp3
 ```
 
-While it transcribes, it prints how much of what it hears is in the book
-(`match so far: 56 sentences, 81% of words in the book`). If almost nothing matches after the
-first few hundred words, it warns that the audio does not seem to be this book, so you can stop
-it with Ctrl+C early.
+A real run, on the sample's first five minutes of audio (so only the first 66 sentences get
+narration, and the result is marked partial):
+
+<p align="center">
+  <img src="docs/img/terminal.svg" alt="Terminal output of epub3-narration make carol.epub --audio stave1-5min.mp3: the book has 2232 sentences; the speech model downloads once; while transcribing it reports the match so far, rising from 68% to 81% of words found in the book; it writes the read-along EPUB with 66 cues and 285 s of narration.">
+</p>
+
+While it transcribes, it prints how much of what it hears is in the book (`match so far`). If
+almost nothing matches after the first few hundred words, it warns that the audio does not seem
+to be this book, so you can stop it with Ctrl+C early.
 
 ## Commands
 
@@ -153,7 +213,7 @@ Word times give the most precise sentence timing; SRT and VTT still work through
   earlier output alone.
 
 You can check any read-along EPUB the same way, and with [EPUBCheck](https://www.w3.org/publishing/epubcheck/)
-(needs Java):
+(needs Java). From the repo folder:
 
 ```sh
 node packages/cli/src/inspect.mjs "book (read-along).epub"
@@ -184,15 +244,35 @@ file.
 - The output is built in memory and capped at 2 GiB.
 - `--model-dir` with `--no-download` still needs `silero_vad.onnx` in that folder or in the cache.
 
+## Reading systems
+
+Media Overlays are part of the [EPUB 3 standard](https://www.w3.org/TR/epub-33/), but not every
+reading system plays them. What has been tested so far:
+
+| Reading system | Result |
+|---|---|
+| [foliate-js](https://github.com/johnfactotum/foliate-js), the e-book library used by [Foliate](https://github.com/johnfactotum/foliate) (commit `78914ae`, in Chromium) | Plays the narration and highlights each sentence in order: the animation above. `pnpm readme-assets` checks this every time it runs. |
+| [EPUBCheck](https://www.w3.org/publishing/epubcheck/) 5.4.0 (a validator, not a reader) | No errors that the input book did not already have. Checked in CI. |
+
+If you try the output in another reading system, an issue saying how it went is welcome.
+
 ## Development
 
 ```sh
-pnpm verify          # typecheck, lint, repo checks, unit tests with coverage, build
-scripts/e2e-asr.sh   # end to end with real speech recognition (needs ffmpeg and Java)
+pnpm verify            # typecheck, lint, repo checks, unit tests with coverage, build
+scripts/e2e-asr.sh     # end to end with real speech recognition (needs ffmpeg and Java)
+pnpm readme-assets     # rebuild the pictures in docs/img from the sample (needs ffmpeg and
+                       # Playwright's Chromium: pnpm exec playwright install chromium)
 ```
 
 `packages/core` holds the aligner and the EPUB 3 builder. It uses no Node APIs, so the same code
 can run in a browser. `packages/cli` is the command-line tool around it.
+
+The sample (`scripts/sample.sh`) is *A Christmas Carol* by Charles Dickens, the
+[Project Gutenberg](https://www.gutenberg.org/ebooks/46) EPUB, with the
+[LibriVox](https://librivox.org/) recording read by W. Blaine Dowler. Both are in the public
+domain in the United States. They are downloaded and checked by SHA-256, never committed; only
+the pictures made from them are.
 
 ## License
 

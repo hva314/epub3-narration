@@ -1,0 +1,230 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="664" viewBox="0 0 880 664" role="img" aria-label="How one sentence is narrated: its span id in the chapter, the SMIL par pointing at it with clipBegin 18.236s and clipEnd 20.060s, that clip in the audio, and the package entries linking them.">
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#e3b341"/></marker></defs>
+  <style>
+    .label { font: 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+    .file { font-weight: 600; fill: #e6edf3; } .note { fill: #9198a1; }
+    .card { fill: #151b23; stroke: #3d444d; }
+    .code { font: 13.5px ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace; }
+    .tag { fill: #d2a8ff; } .attr { fill: #ffa657; } .val { fill: #a5d6ff; } .txt { fill: #e6edf3; }
+    .said { fill: rgba(227, 179, 65, 0.28); } .pill { fill: none; stroke: #e3b341; stroke-width: 1.5; }
+    .clip { fill: rgba(227, 179, 65, 0.28); } .other { fill: none; stroke: #3d444d; stroke-dasharray: 3 3; }
+    .bar { fill: #3d444d; } .bar.on { fill: #e3b341; }
+    .id, .time { font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace; fill: #9198a1; }
+    .id.on, .time.on { fill: #e3b341; font-weight: 600; }
+    .link { fill: none; stroke: #e3b341; stroke-width: 1.5; }
+  </style>
+  <text x="26" y="21" class="label"><tspan class="file">chapter.xhtml</tspan><tspan class="note" dx="10">each narrated sentence gets a &lt;span&gt; with an id</tspan></text>
+  <rect x="24" y="30" width="832" height="118" rx="10" class="card"/>
+  <rect x="192.9" y="68" width="257.1" height="19.5" rx="3" class="said"/>
+  <text x="42.0" y="59.5" class="code tag" textLength="16.2" lengthAdjust="spacingAndGlyphs">&lt;p</text><text x="58.2" y="59.5" class="code tag" textLength="8.1" lengthAdjust="spacingAndGlyphs">&gt;</text>
+  <text x="58.2" y="81.5" class="code tag" textLength="40.5" lengthAdjust="spacingAndGlyphs">&lt;span</text><text x="106.8" y="81.5" class="code attr" textLength="24.3" lengthAdjust="spacingAndGlyphs">id=</text><text x="131.1" y="81.5" class="code val" textLength="56.7" lengthAdjust="spacingAndGlyphs">&quot;fr-s5&quot;</text><text x="187.8" y="81.5" class="code tag" textLength="8.1" lengthAdjust="spacingAndGlyphs">&gt;</text><text x="195.9" y="81.5" class="code txt" textLength="251.1" lengthAdjust="spacingAndGlyphs">Marley was dead: to begin with.</text><text x="447.0" y="81.5" class="code tag" textLength="48.6" lengthAdjust="spacingAndGlyphs">&lt;/span</text><text x="495.6" y="81.5" class="code tag" textLength="8.1" lengthAdjust="spacingAndGlyphs">&gt;</text>
+  <text x="58.2" y="103.5" class="code tag" textLength="40.5" lengthAdjust="spacingAndGlyphs">&lt;span</text><text x="106.8" y="103.5" class="code attr" textLength="24.3" lengthAdjust="spacingAndGlyphs">id=</text><text x="131.1" y="103.5" class="code val" textLength="56.7" lengthAdjust="spacingAndGlyphs">&quot;fr-s6&quot;</text><text x="187.8" y="103.5" class="code tag" textLength="8.1" lengthAdjust="spacingAndGlyphs">&gt;</text><text x="195.9" y="103.5" class="code txt" textLength="307.8" lengthAdjust="spacingAndGlyphs">There is no doubt whatever about that.</text><text x="503.7" y="103.5" class="code tag" textLength="48.6" lengthAdjust="spacingAndGlyphs">&lt;/span</text><text x="552.3" y="103.5" class="code tag" textLength="8.1" lengthAdjust="spacingAndGlyphs">&gt;</text>
+  <text x="42.0" y="125.5" class="code tag" textLength="24.3" lengthAdjust="spacingAndGlyphs">&lt;/p</text><text x="66.3" y="125.5" class="code tag" textLength="8.1" lengthAdjust="spacingAndGlyphs">&gt;</text>
+  <text x="26" y="183" class="label"><tspan class="file">readalong/0001.smil</tspan><tspan class="note" dx="10">one &lt;par&gt; per sentence: the text to show, the audio to play</tspan></text>
+  <rect x="24" y="192" width="832" height="118" rx="10" class="card"/>
+  <rect x="273.9" y="230" width="54.60000000000002" height="19.5" rx="3" class="pill"/>
+  <rect x="282" y="252" width="305.69999999999993" height="19.5" rx="3" class="pill"/>
+  <text x="42.0" y="221.5" class="code tag" textLength="32.4" lengthAdjust="spacingAndGlyphs">&lt;par</text><text x="82.5" y="221.5" class="code attr" textLength="24.3" lengthAdjust="spacingAndGlyphs">id=</text><text x="106.8" y="221.5" class="code val" textLength="32.4" lengthAdjust="spacingAndGlyphs">&quot;p5&quot;</text><text x="139.2" y="221.5" class="code tag" textLength="8.1" lengthAdjust="spacingAndGlyphs">&gt;</text>
+  <text x="58.2" y="243.5" class="code tag" textLength="40.5" lengthAdjust="spacingAndGlyphs">&lt;text</text><text x="106.8" y="243.5" class="code attr" textLength="32.4" lengthAdjust="spacingAndGlyphs">src=</text><text x="139.2" y="243.5" class="code val" textLength="194.4" lengthAdjust="spacingAndGlyphs">&quot;../chapter.xhtml#fr-s5&quot;</text><text x="333.6" y="243.5" class="code tag" textLength="16.2" lengthAdjust="spacingAndGlyphs">/&gt;</text>
+  <text x="58.2" y="265.5" class="code tag" textLength="48.6" lengthAdjust="spacingAndGlyphs">&lt;audio</text><text x="114.9" y="265.5" class="code attr" textLength="32.4" lengthAdjust="spacingAndGlyphs">src=</text><text x="147.3" y="265.5" class="code val" textLength="129.6" lengthAdjust="spacingAndGlyphs">&quot;audio/0001.mp3&quot;</text><text x="285.0" y="265.5" class="code attr" textLength="81.0" lengthAdjust="spacingAndGlyphs">clipBegin=</text><text x="366.0" y="265.5" class="code val" textLength="72.9" lengthAdjust="spacingAndGlyphs">&quot;18.236s&quot;</text><text x="447.0" y="265.5" class="code attr" textLength="64.8" lengthAdjust="spacingAndGlyphs">clipEnd=</text><text x="511.8" y="265.5" class="code val" textLength="72.9" lengthAdjust="spacingAndGlyphs">&quot;20.060s&quot;</text><text x="584.7" y="265.5" class="code tag" textLength="16.2" lengthAdjust="spacingAndGlyphs">/&gt;</text>
+  <text x="42.0" y="287.5" class="code tag" textLength="40.5" lengthAdjust="spacingAndGlyphs">&lt;/par</text><text x="82.5" y="287.5" class="code tag" textLength="8.1" lengthAdjust="spacingAndGlyphs">&gt;</text>
+  <text x="26" y="345" class="label"><tspan class="file">readalong/audio/0001.mp3</tspan><tspan class="note" dx="10">the audiobook, stored as it is; nothing is re-encoded</tspan></text>
+  <rect x="24" y="354" width="832" height="150" rx="10" class="card"/>
+  <rect x="144.015228426396" y="382" width="135.38071065989857" height="72" rx="5" class="other"/>
+  <rect x="281.39593908629456" y="382" width="228.31472081218243" height="72" rx="5" class="clip"/>
+  <rect x="511.710659898477" y="382" width="224.27411167512702" height="72" rx="5" class="other"/>
+  <rect x="42.6" y="416.0" width="3.2" height="4.0" rx="1" class="bar"/>
+  <rect x="47.0" y="407.2" width="3.2" height="21.7" rx="1" class="bar"/>
+  <rect x="51.4" y="403.4" width="3.2" height="29.2" rx="1" class="bar"/>
+  <rect x="55.9" y="398.7" width="3.2" height="38.5" rx="1" class="bar"/>
+  <rect x="60.3" y="395.1" width="3.2" height="45.8" rx="1" class="bar"/>
+  <rect x="64.7" y="393.4" width="3.2" height="49.2" rx="1" class="bar"/>
+  <rect x="69.1" y="396.5" width="3.2" height="43.0" rx="1" class="bar"/>
+  <rect x="73.6" y="399.1" width="3.2" height="37.7" rx="1" class="bar"/>
+  <rect x="78.0" y="402.5" width="3.2" height="31.0" rx="1" class="bar"/>
+  <rect x="82.4" y="403.7" width="3.2" height="28.6" rx="1" class="bar"/>
+  <rect x="86.8" y="407.0" width="3.2" height="22.0" rx="1" class="bar"/>
+  <rect x="91.2" y="408.8" width="3.2" height="18.4" rx="1" class="bar"/>
+  <rect x="95.7" y="411.6" width="3.2" height="12.8" rx="1" class="bar"/>
+  <rect x="100.1" y="412.9" width="3.2" height="10.2" rx="1" class="bar"/>
+  <rect x="104.5" y="414.4" width="3.2" height="7.2" rx="1" class="bar"/>
+  <rect x="108.9" y="415.2" width="3.2" height="5.7" rx="1" class="bar"/>
+  <rect x="113.4" y="415.9" width="3.2" height="4.3" rx="1" class="bar"/>
+  <rect x="117.8" y="415.9" width="3.2" height="4.3" rx="1" class="bar"/>
+  <rect x="122.2" y="415.9" width="3.2" height="4.3" rx="1" class="bar"/>
+  <rect x="126.6" y="415.9" width="3.2" height="4.3" rx="1" class="bar"/>
+  <rect x="131.0" y="415.8" width="3.2" height="4.5" rx="1" class="bar"/>
+  <rect x="135.5" y="408.3" width="3.2" height="19.4" rx="1" class="bar"/>
+  <rect x="139.9" y="401.3" width="3.2" height="33.3" rx="1" class="bar"/>
+  <rect x="144.3" y="399.1" width="3.2" height="37.8" rx="1" class="bar"/>
+  <rect x="148.7" y="399.6" width="3.2" height="36.7" rx="1" class="bar"/>
+  <rect x="153.2" y="399.9" width="3.2" height="36.2" rx="1" class="bar"/>
+  <rect x="157.6" y="402.4" width="3.2" height="31.2" rx="1" class="bar"/>
+  <rect x="162.0" y="404.8" width="3.2" height="26.4" rx="1" class="bar"/>
+  <rect x="166.4" y="403.0" width="3.2" height="30.0" rx="1" class="bar"/>
+  <rect x="170.8" y="399.2" width="3.2" height="37.6" rx="1" class="bar"/>
+  <rect x="175.3" y="401.1" width="3.2" height="33.8" rx="1" class="bar"/>
+  <rect x="179.7" y="405.8" width="3.2" height="24.5" rx="1" class="bar"/>
+  <rect x="184.1" y="409.6" width="3.2" height="16.8" rx="1" class="bar"/>
+  <rect x="188.5" y="409.6" width="3.2" height="16.8" rx="1" class="bar"/>
+  <rect x="193.0" y="402.3" width="3.2" height="31.4" rx="1" class="bar"/>
+  <rect x="197.4" y="397.8" width="3.2" height="40.4" rx="1" class="bar"/>
+  <rect x="201.8" y="399.9" width="3.2" height="36.1" rx="1" class="bar"/>
+  <rect x="206.2" y="404.0" width="3.2" height="28.1" rx="1" class="bar"/>
+  <rect x="210.6" y="406.2" width="3.2" height="23.6" rx="1" class="bar"/>
+  <rect x="215.1" y="408.4" width="3.2" height="19.1" rx="1" class="bar"/>
+  <rect x="219.5" y="405.3" width="3.2" height="25.5" rx="1" class="bar"/>
+  <rect x="223.9" y="403.3" width="3.2" height="29.3" rx="1" class="bar"/>
+  <rect x="228.3" y="409.1" width="3.2" height="17.8" rx="1" class="bar"/>
+  <rect x="232.8" y="407.7" width="3.2" height="20.6" rx="1" class="bar"/>
+  <rect x="237.2" y="408.7" width="3.2" height="18.7" rx="1" class="bar"/>
+  <rect x="241.6" y="412.9" width="3.2" height="10.2" rx="1" class="bar"/>
+  <rect x="246.0" y="414.6" width="3.2" height="6.8" rx="1" class="bar"/>
+  <rect x="250.4" y="415.8" width="3.2" height="4.4" rx="1" class="bar"/>
+  <rect x="254.9" y="415.8" width="3.2" height="4.3" rx="1" class="bar"/>
+  <rect x="259.3" y="415.9" width="3.2" height="4.3" rx="1" class="bar"/>
+  <rect x="263.7" y="415.9" width="3.2" height="4.3" rx="1" class="bar"/>
+  <rect x="268.1" y="415.9" width="3.2" height="4.3" rx="1" class="bar"/>
+  <rect x="272.6" y="415.8" width="3.2" height="4.3" rx="1" class="bar"/>
+  <rect x="277.0" y="411.1" width="3.2" height="13.7" rx="1" class="bar"/>
+  <rect x="281.4" y="398.9" width="3.2" height="38.2" rx="1" class="bar on"/>
+  <rect x="285.8" y="391.1" width="3.2" height="53.8" rx="1" class="bar on"/>
+  <rect x="290.2" y="389.5" width="3.2" height="57.1" rx="1" class="bar on"/>
+  <rect x="294.7" y="391.6" width="3.2" height="52.8" rx="1" class="bar on"/>
+  <rect x="299.1" y="392.1" width="3.2" height="51.8" rx="1" class="bar on"/>
+  <rect x="303.5" y="396.3" width="3.2" height="43.3" rx="1" class="bar on"/>
+  <rect x="307.9" y="393.8" width="3.2" height="48.3" rx="1" class="bar on"/>
+  <rect x="312.4" y="400.2" width="3.2" height="35.5" rx="1" class="bar on"/>
+  <rect x="316.8" y="399.7" width="3.2" height="36.6" rx="1" class="bar on"/>
+  <rect x="321.2" y="393.0" width="3.2" height="49.9" rx="1" class="bar on"/>
+  <rect x="325.6" y="399.1" width="3.2" height="37.7" rx="1" class="bar on"/>
+  <rect x="330.0" y="406.1" width="3.2" height="23.9" rx="1" class="bar on"/>
+  <rect x="334.5" y="409.6" width="3.2" height="16.9" rx="1" class="bar on"/>
+  <rect x="338.9" y="412.2" width="3.2" height="11.6" rx="1" class="bar on"/>
+  <rect x="343.3" y="410.4" width="3.2" height="15.1" rx="1" class="bar on"/>
+  <rect x="347.7" y="397.6" width="3.2" height="40.7" rx="1" class="bar on"/>
+  <rect x="352.2" y="391.9" width="3.2" height="52.2" rx="1" class="bar on"/>
+  <rect x="356.6" y="395.8" width="3.2" height="44.4" rx="1" class="bar on"/>
+  <rect x="361.0" y="403.5" width="3.2" height="29.0" rx="1" class="bar on"/>
+  <rect x="365.4" y="405.7" width="3.2" height="24.7" rx="1" class="bar on"/>
+  <rect x="369.8" y="411.4" width="3.2" height="13.3" rx="1" class="bar on"/>
+  <rect x="374.3" y="412.9" width="3.2" height="10.2" rx="1" class="bar on"/>
+  <rect x="378.7" y="413.5" width="3.2" height="9.1" rx="1" class="bar on"/>
+  <rect x="383.1" y="414.1" width="3.2" height="7.9" rx="1" class="bar on"/>
+  <rect x="387.5" y="407.5" width="3.2" height="21.0" rx="1" class="bar on"/>
+  <rect x="392.0" y="406.5" width="3.2" height="23.0" rx="1" class="bar on"/>
+  <rect x="396.4" y="400.3" width="3.2" height="35.3" rx="1" class="bar on"/>
+  <rect x="400.8" y="406.0" width="3.2" height="24.1" rx="1" class="bar on"/>
+  <rect x="405.2" y="396.5" width="3.2" height="43.1" rx="1" class="bar on"/>
+  <rect x="409.6" y="401.5" width="3.2" height="33.0" rx="1" class="bar on"/>
+  <rect x="414.1" y="406.9" width="3.2" height="22.2" rx="1" class="bar on"/>
+  <rect x="418.5" y="402.7" width="3.2" height="30.6" rx="1" class="bar on"/>
+  <rect x="422.9" y="397.4" width="3.2" height="41.2" rx="1" class="bar on"/>
+  <rect x="427.3" y="399.1" width="3.2" height="37.7" rx="1" class="bar on"/>
+  <rect x="431.8" y="402.5" width="3.2" height="30.9" rx="1" class="bar on"/>
+  <rect x="436.2" y="404.4" width="3.2" height="27.3" rx="1" class="bar on"/>
+  <rect x="440.6" y="405.6" width="3.2" height="24.9" rx="1" class="bar on"/>
+  <rect x="445.0" y="405.9" width="3.2" height="24.3" rx="1" class="bar on"/>
+  <rect x="449.4" y="409.8" width="3.2" height="16.5" rx="1" class="bar on"/>
+  <rect x="453.9" y="411.6" width="3.2" height="12.8" rx="1" class="bar on"/>
+  <rect x="458.3" y="412.6" width="3.2" height="10.9" rx="1" class="bar on"/>
+  <rect x="462.7" y="413.3" width="3.2" height="9.4" rx="1" class="bar on"/>
+  <rect x="467.1" y="412.1" width="3.2" height="11.9" rx="1" class="bar on"/>
+  <rect x="471.6" y="413.0" width="3.2" height="9.9" rx="1" class="bar on"/>
+  <rect x="476.0" y="415.6" width="3.2" height="4.8" rx="1" class="bar on"/>
+  <rect x="480.4" y="415.9" width="3.2" height="4.3" rx="1" class="bar on"/>
+  <rect x="484.8" y="415.9" width="3.2" height="4.3" rx="1" class="bar on"/>
+  <rect x="489.2" y="415.9" width="3.2" height="4.3" rx="1" class="bar on"/>
+  <rect x="493.7" y="415.9" width="3.2" height="4.3" rx="1" class="bar on"/>
+  <rect x="498.1" y="415.9" width="3.2" height="4.3" rx="1" class="bar on"/>
+  <rect x="502.5" y="415.9" width="3.2" height="4.3" rx="1" class="bar on"/>
+  <rect x="506.9" y="411.2" width="3.2" height="13.6" rx="1" class="bar on"/>
+  <rect x="511.4" y="399.6" width="3.2" height="36.7" rx="1" class="bar"/>
+  <rect x="515.8" y="397.4" width="3.2" height="41.3" rx="1" class="bar"/>
+  <rect x="520.2" y="396.2" width="3.2" height="43.6" rx="1" class="bar"/>
+  <rect x="524.6" y="401.0" width="3.2" height="34.0" rx="1" class="bar"/>
+  <rect x="529.0" y="403.4" width="3.2" height="29.2" rx="1" class="bar"/>
+  <rect x="533.5" y="406.8" width="3.2" height="22.4" rx="1" class="bar"/>
+  <rect x="537.9" y="395.5" width="3.2" height="45.0" rx="1" class="bar"/>
+  <rect x="542.3" y="390.9" width="3.2" height="54.2" rx="1" class="bar"/>
+  <rect x="546.7" y="389.4" width="3.2" height="57.2" rx="1" class="bar"/>
+  <rect x="551.2" y="394.4" width="3.2" height="47.2" rx="1" class="bar"/>
+  <rect x="555.6" y="397.5" width="3.2" height="41.0" rx="1" class="bar"/>
+  <rect x="560.0" y="393.1" width="3.2" height="49.8" rx="1" class="bar"/>
+  <rect x="564.4" y="386.0" width="3.2" height="64.0" rx="1" class="bar"/>
+  <rect x="568.8" y="388.2" width="3.2" height="59.7" rx="1" class="bar"/>
+  <rect x="573.3" y="393.5" width="3.2" height="49.1" rx="1" class="bar"/>
+  <rect x="577.7" y="401.1" width="3.2" height="33.8" rx="1" class="bar"/>
+  <rect x="582.1" y="397.3" width="3.2" height="41.4" rx="1" class="bar"/>
+  <rect x="586.5" y="391.5" width="3.2" height="53.0" rx="1" class="bar"/>
+  <rect x="591.0" y="396.4" width="3.2" height="43.2" rx="1" class="bar"/>
+  <rect x="595.4" y="395.9" width="3.2" height="44.3" rx="1" class="bar"/>
+  <rect x="599.8" y="391.2" width="3.2" height="53.5" rx="1" class="bar"/>
+  <rect x="604.2" y="396.2" width="3.2" height="43.5" rx="1" class="bar"/>
+  <rect x="608.6" y="400.9" width="3.2" height="34.2" rx="1" class="bar"/>
+  <rect x="613.1" y="397.7" width="3.2" height="40.6" rx="1" class="bar"/>
+  <rect x="617.5" y="398.0" width="3.2" height="40.0" rx="1" class="bar"/>
+  <rect x="621.9" y="398.6" width="3.2" height="38.9" rx="1" class="bar"/>
+  <rect x="626.3" y="400.1" width="3.2" height="35.7" rx="1" class="bar"/>
+  <rect x="630.8" y="406.7" width="3.2" height="22.6" rx="1" class="bar"/>
+  <rect x="635.2" y="408.2" width="3.2" height="19.6" rx="1" class="bar"/>
+  <rect x="639.6" y="399.4" width="3.2" height="37.2" rx="1" class="bar"/>
+  <rect x="644.0" y="398.9" width="3.2" height="38.2" rx="1" class="bar"/>
+  <rect x="648.4" y="404.1" width="3.2" height="27.9" rx="1" class="bar"/>
+  <rect x="652.9" y="410.7" width="3.2" height="14.5" rx="1" class="bar"/>
+  <rect x="657.3" y="409.3" width="3.2" height="17.4" rx="1" class="bar"/>
+  <rect x="661.7" y="401.8" width="3.2" height="32.4" rx="1" class="bar"/>
+  <rect x="666.1" y="398.0" width="3.2" height="39.9" rx="1" class="bar"/>
+  <rect x="670.6" y="399.4" width="3.2" height="37.2" rx="1" class="bar"/>
+  <rect x="675.0" y="400.6" width="3.2" height="34.8" rx="1" class="bar"/>
+  <rect x="679.4" y="404.5" width="3.2" height="27.0" rx="1" class="bar"/>
+  <rect x="683.8" y="410.3" width="3.2" height="15.3" rx="1" class="bar"/>
+  <rect x="688.2" y="411.7" width="3.2" height="12.6" rx="1" class="bar"/>
+  <rect x="692.7" y="407.9" width="3.2" height="20.3" rx="1" class="bar"/>
+  <rect x="697.1" y="411.0" width="3.2" height="14.0" rx="1" class="bar"/>
+  <rect x="701.5" y="413.7" width="3.2" height="8.6" rx="1" class="bar"/>
+  <rect x="705.9" y="415.7" width="3.2" height="4.7" rx="1" class="bar"/>
+  <rect x="710.4" y="415.8" width="3.2" height="4.3" rx="1" class="bar"/>
+  <rect x="714.8" y="415.9" width="3.2" height="4.3" rx="1" class="bar"/>
+  <rect x="719.2" y="415.8" width="3.2" height="4.3" rx="1" class="bar"/>
+  <rect x="723.6" y="415.9" width="3.2" height="4.3" rx="1" class="bar"/>
+  <rect x="728.0" y="415.9" width="3.2" height="4.3" rx="1" class="bar"/>
+  <rect x="732.5" y="415.8" width="3.2" height="4.3" rx="1" class="bar"/>
+  <rect x="736.9" y="409.2" width="3.2" height="17.5" rx="1" class="bar"/>
+  <rect x="741.3" y="397.5" width="3.2" height="41.0" rx="1" class="bar"/>
+  <rect x="745.7" y="398.1" width="3.2" height="39.8" rx="1" class="bar"/>
+  <rect x="750.2" y="402.9" width="3.2" height="30.3" rx="1" class="bar"/>
+  <rect x="754.6" y="394.1" width="3.2" height="47.7" rx="1" class="bar"/>
+  <rect x="759.0" y="392.6" width="3.2" height="50.9" rx="1" class="bar"/>
+  <rect x="763.4" y="399.4" width="3.2" height="37.2" rx="1" class="bar"/>
+  <rect x="767.8" y="397.4" width="3.2" height="41.1" rx="1" class="bar"/>
+  <rect x="772.3" y="399.4" width="3.2" height="37.1" rx="1" class="bar"/>
+  <rect x="776.7" y="402.6" width="3.2" height="30.8" rx="1" class="bar"/>
+  <rect x="781.1" y="407.8" width="3.2" height="20.4" rx="1" class="bar"/>
+  <rect x="785.5" y="401.6" width="3.2" height="32.8" rx="1" class="bar"/>
+  <rect x="790.0" y="391.9" width="3.2" height="52.2" rx="1" class="bar"/>
+  <rect x="794.4" y="388.6" width="3.2" height="58.7" rx="1" class="bar"/>
+  <rect x="798.8" y="386.4" width="3.2" height="63.1" rx="1" class="bar"/>
+  <rect x="803.2" y="391.0" width="3.2" height="54.0" rx="1" class="bar"/>
+  <rect x="807.6" y="398.1" width="3.2" height="39.8" rx="1" class="bar"/>
+  <rect x="812.1" y="389.5" width="3.2" height="57.0" rx="1" class="bar"/>
+  <rect x="816.5" y="395.8" width="3.2" height="44.4" rx="1" class="bar"/>
+  <rect x="820.9" y="403.4" width="3.2" height="29.3" rx="1" class="bar"/>
+  <rect x="825.3" y="408.8" width="3.2" height="18.4" rx="1" class="bar"/>
+  <rect x="829.8" y="405.9" width="3.2" height="24.1" rx="1" class="bar"/>
+  <rect x="834.2" y="388.6" width="3.2" height="58.8" rx="1" class="bar"/>
+  <text x="211.7" y="472" text-anchor="middle" class="id">fr-s4</text>
+  <text x="395.6" y="472" text-anchor="middle" class="id on">fr-s5</text>
+  <text x="623.8" y="472" text-anchor="middle" class="id">fr-s6</text>
+  <text x="143.0" y="490" text-anchor="middle" class="time">17.148 s</text>
+  <text x="280.4" y="490" text-anchor="middle" class="time on">18.236 s</text>
+  <text x="510.7" y="490" text-anchor="middle" class="time on">20.060 s</text>
+  <text x="737.0" y="490" text-anchor="middle" class="time">21.852 s</text>
+  <text x="26" y="539" class="label"><tspan class="file">content.opf</tspan><tspan class="note" dx="10">ties each chapter to its overlay; names the highlight class</tspan></text>
+  <rect x="24" y="548" width="832" height="96" rx="10" class="card"/>
+  <text x="42.0" y="577.5" class="code tag" textLength="40.5" lengthAdjust="spacingAndGlyphs">&lt;item</text><text x="90.6" y="577.5" class="code attr" textLength="40.5" lengthAdjust="spacingAndGlyphs">href=</text><text x="131.1" y="577.5" class="code val" textLength="121.5" lengthAdjust="spacingAndGlyphs">&quot;chapter.xhtml&quot;</text><text x="260.7" y="577.5" class="code attr" textLength="113.4" lengthAdjust="spacingAndGlyphs">media-overlay=</text><text x="374.1" y="577.5" class="code val" textLength="121.5" lengthAdjust="spacingAndGlyphs">&quot;fr-ra-mo-0001&quot;</text><text x="503.7" y="577.5" class="code txt" textLength="8.1" lengthAdjust="spacingAndGlyphs">…</text><text x="511.8" y="577.5" class="code tag" textLength="16.2" lengthAdjust="spacingAndGlyphs">/&gt;</text>
+  <text x="42.0" y="599.5" class="code tag" textLength="40.5" lengthAdjust="spacingAndGlyphs">&lt;item</text><text x="90.6" y="599.5" class="code attr" textLength="24.3" lengthAdjust="spacingAndGlyphs">id=</text><text x="114.9" y="599.5" class="code val" textLength="121.5" lengthAdjust="spacingAndGlyphs">&quot;fr-ra-mo-0001&quot;</text><text x="244.5" y="599.5" class="code attr" textLength="40.5" lengthAdjust="spacingAndGlyphs">href=</text><text x="285.0" y="599.5" class="code val" textLength="170.1" lengthAdjust="spacingAndGlyphs">&quot;readalong/0001.smil&quot;</text><text x="463.2" y="599.5" class="code attr" textLength="89.1" lengthAdjust="spacingAndGlyphs">media-type=</text><text x="552.3" y="599.5" class="code val" textLength="178.2" lengthAdjust="spacingAndGlyphs">&quot;application/smil+xml&quot;</text><text x="730.5" y="599.5" class="code tag" textLength="16.2" lengthAdjust="spacingAndGlyphs">/&gt;</text>
+  <text x="42.0" y="621.5" class="code tag" textLength="40.5" lengthAdjust="spacingAndGlyphs">&lt;meta</text><text x="90.6" y="621.5" class="code attr" textLength="72.9" lengthAdjust="spacingAndGlyphs">property=</text><text x="163.5" y="621.5" class="code val" textLength="162.0" lengthAdjust="spacingAndGlyphs">&quot;media:active-class&quot;</text><text x="325.5" y="621.5" class="code tag" textLength="8.1" lengthAdjust="spacingAndGlyphs">&gt;</text><text x="333.6" y="621.5" class="code txt" textLength="210.6" lengthAdjust="spacingAndGlyphs">-epub-media-overlay-active</text><text x="544.2" y="621.5" class="code tag" textLength="48.6" lengthAdjust="spacingAndGlyphs">&lt;/meta</text><text x="592.8" y="621.5" class="code tag" textLength="8.1" lengthAdjust="spacingAndGlyphs">&gt;</text>
+  <path d="M513.7 77H830Q838 77 838 85V231Q838 239 830 239H361.8" class="link" marker-end="url(#arrow)"/>
+  <path d="M610.9 261H830Q838 261 838 269V362Q838 370 830 370H403.5532994923858Q395.5532994923858 370 395.5532994923858 378V378" class="link" marker-end="url(#arrow)"/>
+</svg>
