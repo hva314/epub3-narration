@@ -3,7 +3,9 @@
 # go through the built site in Chromium and Firefox (Playwright). From the CLI's transcript the
 # site must make the CLI's book byte for byte; listening itself, its words must be the CLI's and
 # its book must pass the CLI's checks. Also checks that the page and its worker request nothing
-# but the site's own files.
+# but the site's own files, and the privacy promise (packages/web/e2e/privacy.e2e.ts): nothing
+# leaves the browser once the engine is ready, the page's policy blocks other hosts, a hostile
+# book reaches no one, and Stop leaves nothing behind (on the whole first stave).
 # Needs ffmpeg, a built CLI (pnpm build), the engine from scripts/build-sherpa-wasm.sh, and
 # Playwright's Chromium and Firefox (pnpm exec playwright install chromium firefox).
 #   scripts/e2e-web.sh [work-dir]          (E2E_WEB_DIST=<dir> builds the site there)
@@ -33,6 +35,7 @@ pnpm --dir "$ROOT/packages/web" build --outDir "$dist" --emptyOutDir
 status=0
 E2E_WEB_DIST="$dist" E2E_WEB_CLIP="$out/clip.mp3" E2E_WEB_REFERENCE="$out/clip.cli.json" E2E_WEB_BOOK="$WORK/carol.epub" \
   E2E_WEB_BOOK_REFERENCE="$out/clip.cli.epub" E2E_WEB_MODIFIED="$modified" E2E_WEB_OUT="$out" \
+  E2E_WEB_LONG="$WORK/stave1.mp3" \
   pnpm --dir "$ROOT" exec vitest run --config packages/web/vitest.e2e.config.ts || status=$?
 cat "$out/summary.txt" 2>/dev/null || true
 exit "$status"

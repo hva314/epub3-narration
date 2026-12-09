@@ -5,18 +5,17 @@
 // scripts/e2e-web.sh, which prepares the inputs, the CLI's results and the build.
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFile, readFile, stat, writeFile } from 'node:fs/promises';
-import { createServer, type Server } from 'node:http';
+import { appendFile, readFile, writeFile } from 'node:fs/promises';
+import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { extname, join, normalize, sep } from 'node:path';
+import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium, firefox, type Browser, type BrowserType, type Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { BASE, serve, type Seen } from './serve.ts';
 
-const BASE = '/epub3-narration/';
 /** The CLI's check of a finished book (zip layout, stored audio, CRCs, overlay durations). */
 const INSPECT = join(import.meta.dirname, '..', '..', 'cli', 'src', 'inspect.mjs');
-const DIST = process.env['E2E_WEB_DIST'] ?? join(import.meta.dirname, '..', 'dist');
 const env = (name: string): string => {
   const value = process.env[name];
   if (!value) throw new Error(`${name} is not set: run this through scripts/e2e-web.sh`);
@@ -28,52 +27,6 @@ const book = env('E2E_WEB_BOOK');
 const bookReference = env('E2E_WEB_BOOK_REFERENCE');
 const modified = env('E2E_WEB_MODIFIED');
 const out = env('E2E_WEB_OUT');
-
-const TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript',
-  '.wasm': 'application/wasm',
-  '.onnx': 'application/octet-stream',
-  '.txt': 'text/plain; charset=utf-8',
-};
-
-interface Seen {
-  method: string;
-  url: string;
-  served: boolean;
-}
-
-/** Serves dist/ under BASE, as GitHub Pages would, and records every request it gets. */
-function serve(seen: Seen[]): Promise<Server> {
-  const server = createServer(async (request, response) => {
-    const url = new URL(request.url ?? '/', 'http://localhost');
-    const record: Seen = { method: request.method ?? '', url: url.pathname + url.search, served: false };
-    seen.push(record);
-    let body = 0;
-    request.on('data', (chunk: Buffer) => (body += chunk.length));
-    request.on('end', async () => {
-      if (request.method !== 'GET' || body > 0 || !url.pathname.startsWith(BASE)) {
-        response.writeHead(405).end();
-        return;
-      }
-      const relative = normalize(decodeURIComponent(url.pathname.slice(BASE.length)) || 'index.html');
-      if (relative.startsWith('..') || relative.includes(`${sep}..`)) {
-        response.writeHead(404).end();
-        return;
-      }
-      const path = join(DIST, relative.endsWith(sep) || relative === '.' ? 'index.html' : relative);
-      try {
-        if (!(await stat(path)).isFile()) throw new Error('not a file');
-        const bytes = await readFile(path);
-        record.served = true;
-        response.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream' }).end(bytes);
-      } catch {
-        response.writeHead(404).end();
-      }
-    });
-  });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
-}
 
 interface Transcript {
   segments: Array<{ text: string; words?: Array<{ w: string; startMs: number }> }>;
