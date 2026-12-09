@@ -1,0 +1,24 @@
+{
+  "name": "@epub3-narration/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The browser version: converts an EPUB and its audiobook on the visitor's own device, sending nothing anywhere.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "@epub3-narration/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "esbuild": "0.28.2",
+    "playwright": "1.65.1",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}

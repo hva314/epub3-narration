@@ -11,6 +11,13 @@ export const SAMPLE_RATE = 16_000;
 /** Samples per VAD window; Silero is always fed whole windows. */
 export const VAD_WINDOW = 512;
 
+/** Silero VAD settings both engines use: changing one changes every transcript. */
+export const SILERO_SETTINGS = { threshold: 0.5, minSilenceDuration: 0.25, minSpeechDuration: 0.1, windowSize: VAD_WINDOW, maxSpeechDuration: 20 } as const;
+/** Seconds of audio the VAD holds while a region is open. */
+export const VAD_BUFFER_SECONDS = 60;
+/** The recognizer's input features. */
+export const FEATURES = { sampleRate: SAMPLE_RATE, featureDim: 80 } as const;
+
 export interface Recognition {
   text: string;
   tokens: string[];

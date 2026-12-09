@@ -34,6 +34,9 @@ export default tseslint.config(
       '**/reports/**',
       '**/test-results/**',
       '**/playwright-report/**',
+      // The site's engine and models, copied in at build time (packages/web/assets.ts).
+      'packages/web/public/engine/**',
+      'packages/web/public/models/**',
     ],
   },
   js.configs.recommended,

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <link rel="icon" href="data:,">
+    <title>epub3-narration</title>
+  </head>
+  <body>
+    <main>
+      <h1>epub3-narration</h1>
+      <p>Speech recognition test page. Your audio is read and transcribed on this device; it is not uploaded.</p>
+      <label>Audio (MP3) <input id="audio" type="file" accept=".mp3,audio/mpeg"></label>
+      <button id="start" type="button">Transcribe</button>
+      <p id="status" role="status"></p>
+      <pre id="output"></pre>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
