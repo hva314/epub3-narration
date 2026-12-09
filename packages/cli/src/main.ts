@@ -13,18 +13,21 @@ import {
   CueFileError,
   extractSentences,
   LiveCheck,
+  NoSpeechModelError,
   parseCueFile,
+  planLanguages,
   parseTranscript,
   upgradeEpub,
   verdictWarning,
   type CueFile,
   type CueStats,
   type ExtractedBook,
+  type LanguagePlan,
   type LoadedEpub,
   type TranscriptFile,
   type UpgradedBook,
 } from '@epub3-narration/core/book';
-import { parseCli, USAGE, VERSION, type CliOptions, type Lang } from './args.ts';
+import { parseCli, USAGE, VERSION, type CliOptions } from './args.ts';
 import { probeDurationMs } from './audio.ts';
 import { systemNow } from './clock.ts';
 import { CliError, UsageError } from './errors.ts';
@@ -75,9 +78,6 @@ function makeIo(io: CliIo): Io {
     transcribe: io.transcribe ?? transcribeAudio,
   };
 }
-
-const baseLanguage = (language: string): string => language.split(/[-_]/)[0]!.toLowerCase();
-const isSupported = (value: string): value is 'en' | 'vi' => value === 'en' || value === 'vi';
 
 function stemOf(path: string): string {
   const name = basename(path);
@@ -256,26 +256,16 @@ async function prepareTracks(
   return { tracks, transcripts };
 }
 
-function languageForAsr(book: LoadedEpub, requested: Lang, model: string): 'en' | 'vi' {
-  if (requested !== 'auto') return requested;
-  if (model === 'en' || model.startsWith('en-')) return 'en';
-  if (model === 'vi' || model.startsWith('vi-')) return 'vi';
-  const bookBase = baseLanguage(book.pkg.language || '');
-  if (isSupported(bookBase)) return bookBase;
-  throw new CliError(
-    `the book's language (${book.pkg.language || 'unknown'}) has no built-in speech model`,
-    'pass --transcript with a transcript from Whisper, or name a model with --model/--model-dir',
-  );
-}
-
-function alignerLanguage(book: LoadedEpub, requested: Lang): 'auto' | 'en' | 'vi' {
-  if (requested !== 'auto') return requested;
-  const bookBase = baseLanguage(book.pkg.language || '');
-  return isSupported(bookBase) ? bookBase : 'auto';
-}
-
-function segmentationLocale(book: LoadedEpub, options: CliOptions, asrLanguage: 'en' | 'vi' | null): string {
-  return options.locale ?? book.pkg.language ?? asrLanguage ?? 'en';
+/** The languages core decides for the book, with the CLI's way out when there is no speech model. */
+function languagesFor(book: LoadedEpub, options: CliOptions, transcribe: boolean): LanguagePlan {
+  try {
+    return planLanguages(book.pkg.language, { choice: options.lang, model: options.model, transcribe, locale: options.locale ?? undefined });
+  } catch (error) {
+    if (error instanceof NoSpeechModelError) {
+      throw new CliError(error.message, 'pass --transcript with a transcript from Whisper, or name a model with --model/--model-dir');
+    }
+    throw error;
+  }
 }
 
 async function packageCue(
@@ -390,25 +380,14 @@ async function runAlignOrMake(options: CliOptions, io: Io): Promise<void> {
   const missingTranscripts = options.transcripts.length < options.audio.length;
   // A full set of transcripts does not need a speech model, so only resolve the ASR language
   // when something actually has to be transcribed.
-  const asrLanguage = missingTranscripts && !options.noAsr ? languageForAsr(loaded, options.lang, options.model) : null;
-  const locale = segmentationLocale(loaded, options, asrLanguage);
-  const upgraded = upgradeEpub(loaded, {
-    modified: options.modified,
-    lang: baseLanguage(loaded.pkg.language || '') || asrLanguage || 'en',
-    locale,
-  });
+  const languages = languagesFor(loaded, options, missingTranscripts && !options.noAsr);
+  const upgraded = upgradeEpub(loaded, { modified: options.modified, lang: languages.book, locale: languages.locale });
   reportUpgrade(upgraded, options, io);
   const extracted = extractSentences(upgraded);
   if (extracted.sentences.length === 0) throw new CliError('the book has no text sentences to align');
   if (!options.quiet) io.log(`${loaded.pkg.title || basename(bookPath)}: ${extracted.sentences.length} sentences in ${upgraded.source.sections.length} sections`);
-  const lang = alignerLanguage(loaded, options.lang);
-  const prepared = await prepareTracks(
-    options,
-    options.audio,
-    asrLanguage ?? (isSupported(baseLanguage(loaded.pkg.language || '')) ? (baseLanguage(loaded.pkg.language || '') as 'en' | 'vi') : 'en'),
-    io,
-    { extracted, lang },
-  );
+  const lang = languages.aligner;
+  const prepared = await prepareTracks(options, options.audio, languages.model, io, { extracted, lang });
   const cueDir = options.command === 'align' ? dirname(resolve(io.cwd, options.output ?? defaultOutput(bookPath, 'align'))) : dirname(bookPath);
   const tracksForFile = prepared.tracks.map((track) => ({ ...track, path: relativeForCue(cueDir, track.path) }));
   const cue = alignBook(extracted, tracksForFile, prepared.transcripts, {
@@ -451,7 +430,7 @@ async function runBuild(options: CliOptions, io: Io): Promise<void> {
     throw new CliError('the cue file was made for a different book (its SHA-256 does not match)', 'use --allow-different-book if you changed the book on purpose');
   }
   if (cue.book.sha256 !== loaded.sha256) io.warn('warning: the cue file is for a different book; continuing because --allow-different-book was given');
-  const upgraded = upgradeEpub(loaded, { modified: options.modified, lang: baseLanguage(loaded.pkg.language || '') || 'en', locale: cue.segmentationLocale });
+  const upgraded = upgradeEpub(loaded, { modified: options.modified, lang: languagesFor(loaded, options, false).book, locale: cue.segmentationLocale });
   reportUpgrade(upgraded, options, io);
   const cueDir = dirname(cuesPath);
   const overrides = options.audio.length > 0 ? options.audio.map((path) => resolve(io.cwd, path)) : undefined;

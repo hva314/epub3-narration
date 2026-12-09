@@ -86,7 +86,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/epub3-narration
-          key: e2e-asr-${{ hashFiles('scripts/sample.sh', 'scripts/epubcheck.sh', 'packages/cli/src/asr/models.ts') }}
+          key: e2e-asr-${{ hashFiles('scripts/sample.sh', 'scripts/epubcheck.sh', 'packages/core/src/asr/models.ts', 'packages/cli/src/asr/models.ts') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: bash scripts/e2e-asr.sh

@@ -9,3 +9,4 @@ export * from './cues.ts';
 export * from './transcripts.ts';
 export * from './liveCheck.ts';
 export * from './xml.ts';
+export * from './languages.ts';

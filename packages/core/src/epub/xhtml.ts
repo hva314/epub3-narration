@@ -4,6 +4,7 @@
 // section.load(), which carries the reader's CSP meta. Then serialized, and checked by reading the
 // result back the way a reading system would.
 import { readableText, sentencesOf, speakable } from './sentences.ts';
+import { serializeXml } from './serialize.ts';
 
 const XHTML_NS = 'http://www.w3.org/1999/xhtml';
 const EPUB_NS = 'http://www.idpf.org/2007/ops';
@@ -88,13 +89,9 @@ export function prepareXhtml(doc: Document, o: { cssHref?: string; title: string
   }
 }
 
-/**
- * An XML file of `doc`, starting with our own XML declaration. Chromium's serializer writes the
- * declaration a parsed document had (with its own encoding name); jsdom's writes none.
- */
+/** An XML file of `doc`: our own XML declaration, then the document as core writes it (serialize.ts). */
 export function xmlFile(doc: Document): string {
-  const body = new XMLSerializer().serializeToString(doc).replace(/^<\?xml\s[^>]*\?>\s*/, '');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n${body}`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n${serializeXml(doc)}`;
 }
 
 export const serializeXhtml = xmlFile;

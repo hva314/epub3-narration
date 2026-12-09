@@ -1,11 +1,9 @@
-// The DOM the shared core expects at runtime: jsdom's DOMParser and XMLSerializer, installed
-// as globals once, before any EPUB is read.
+// The DOM the shared core expects at runtime: jsdom's DOMParser, installed as a global once,
+// before any EPUB is read. Core writes XML itself, so no XMLSerializer is needed.
 import { JSDOM } from 'jsdom';
 
-/** Installs the DOM constructors the core calls at runtime, when the platform has none. */
+/** Installs the DOM constructor the core calls at runtime, when the platform has none. */
 export function installDomGlobals(): void {
-  if (typeof globalThis.DOMParser === 'function' && typeof globalThis.XMLSerializer === 'function') return;
-  const window = new JSDOM('').window;
-  globalThis.DOMParser = window.DOMParser;
-  globalThis.XMLSerializer = window.XMLSerializer;
+  if (typeof globalThis.DOMParser === 'function') return;
+  globalThis.DOMParser = new JSDOM('').window.DOMParser;
 }

@@ -4,6 +4,11 @@ Turn an **EPUB** and its **audiobook** into an **EPUB 3 with Media Overlays**: a
 book where the sentence being narrated is highlighted as the audio plays, in reading systems
 that support EPUB 3 narration.
 
+**Try it in your browser: <https://hva314.github.io/epub3-narration/>**
+
+The page makes the read-along book from an EPUB and its audiobook, with nothing to install. Your
+book and audio are processed in the browser and never uploaded ([more](#in-your-browser)).
+
 <p align="center">
   <img src="docs/img/read-along.gif" width="720" alt="A page of A Christmas Carol. As the narrator reads the first paragraph, each sentence is highlighted in turn, from 'Marley was dead: to begin with.' to 'Old Marley was as dead as a door-nail.'">
 </p>
@@ -14,9 +19,9 @@ that support EPUB 3 narration.
   for as long as the narrator takes to read its sentence.
 </sub></p>
 
-The tool transcribes the audiobook on your own computer, matches the narration to the book's
-sentences, and writes the timing into the book. Your book and audio never leave your machine;
-the only download is the speech model, once.
+The command-line tool transcribes the audiobook on your own computer, matches the narration to
+the book's sentences, and writes the timing into the book. Your book and audio never leave your
+machine; the only download is the speech model, once.
 
 ## How it works
 
@@ -62,6 +67,33 @@ is shortened.</sub>
   reading systems can play it in place.
 - The package (`content.opf`) links each chapter to its SMIL file, gives every duration, and
   names the CSS class that reading systems put on the sentence being read.
+
+## In your browser
+
+<https://hva314.github.io/epub3-narration/> makes the read-along book in your browser, with
+nothing to install.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/site-dark.png">
+    <img src="docs/img/site-light.png" width="720" alt="The site while it makes a book: on the left, the opening of A Christmas Carol with 'Scrooge signed it.' marked; on the right, step 3 listening to file 3 of 10, 8:59 of 29:57 heard, the words heard just now, and 114 of the book's sentences found so far.">
+  </picture>
+</p>
+
+- **Input:** an EPUB and its audiobook as MP3, M4B, M4A or MP4 files. The page lists the files in
+  name order (Chapter 2 before Chapter 10), and you can reorder them. Files with DRM cannot be
+  read.
+- **Language:** English books only, for now. For Vietnamese, use the command-line tool below.
+- **Browsers:** desktop Chrome and Firefox, which the tests run in. Edge uses Chrome's engine
+  but has not been tested, and neither has Safari.
+- **Nothing is uploaded.** The page reads your files from your disk and does all the work in
+  your browser. It downloads only its own files: the page, the speech engine and the English
+  speech model, about 44 MB. Once the model has loaded, the page fetches nothing else while it
+  makes the book: you can disconnect from the network and it will still finish.
+
+To check, open your browser's developer tools on the Network tab before you start. Every request
+is for a file under `hva314.github.io/epub3-narration/`; `blob:` entries are made by the page in
+memory, not sent to a server.
 
 ## Requirements
 

@@ -190,6 +190,31 @@ importers:
         specifier: 0.8.3
         version: 0.8.3
 
+  packages/web:
+    dependencies:
+      '@epub3-narration/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@epub3-narration/test-epub':
+        specifier: workspace:*
+        version: link:../test-epub
+      '@types/node':
+        specifier: 22.20.7
+        version: 22.20.7
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+      playwright:
+        specifier: 1.65.1
+        version: 1.65.1
+      vite:
+        specifier: 8.4.2
+        version: 8.4.2(@types/node@22.20.7)(esbuild@0.28.2)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@22.20.7)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1)(vite@8.4.2(@types/node@22.20.7)(esbuild@0.28.2))
+
 packages:
 
   '@babel/helper-string-parser@7.29.17':

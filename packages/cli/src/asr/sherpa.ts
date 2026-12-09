@@ -3,6 +3,7 @@
 import { CliError } from '../errors.ts';
 import type { ModelPaths } from './models.ts';
 import type { OfflineRecognizer } from 'sherpa-onnx-node';
+import { FEATURES, SAMPLE_RATE, SILERO_SETTINGS, VAD_BUFFER_SECONDS } from '@epub3-narration/core/asr';
 
 interface SherpaModule {
   OfflineRecognizer: new (config: unknown) => OfflineRecognizer;
@@ -50,7 +51,7 @@ export async function loadSherpa(paths: ModelPaths, threads: number): Promise<Sh
   let recognizer: OfflineRecognizer;
   try {
     recognizer = new sherpa.OfflineRecognizer({
-      featConfig: { sampleRate: 16_000, featureDim: 80 },
+      featConfig: { ...FEATURES },
       modelConfig: {
         transducer: { encoder: paths.encoder, decoder: paths.decoder, joiner: paths.joiner },
         tokens: paths.tokens,
@@ -67,7 +68,7 @@ export async function loadSherpa(paths: ModelPaths, threads: number): Promise<Sh
     version: sherpa.version ?? 'sherpa-onnx-node',
     recognize(samples: Float32Array): Recognition {
       const stream = recognizer.createStream();
-      stream.acceptWaveform({ samples, sampleRate: 16_000 });
+      stream.acceptWaveform({ samples, sampleRate: SAMPLE_RATE });
       recognizer.decode(stream);
       const result = recognizer.getResult(stream);
       return {
@@ -79,20 +80,13 @@ export async function loadSherpa(paths: ModelPaths, threads: number): Promise<Sh
     createVad(): VadLike {
       return new sherpa.Vad(
         {
-          sileroVad: {
-            model: paths.vad,
-            threshold: 0.5,
-            minSilenceDuration: 0.25,
-            minSpeechDuration: 0.1,
-            windowSize: 512,
-            maxSpeechDuration: 20,
-          },
-          sampleRate: 16_000,
+          sileroVad: { model: paths.vad, ...SILERO_SETTINGS },
+          sampleRate: SAMPLE_RATE,
           numThreads: 1,
           provider: 'cpu',
           debug: false,
         },
-        60,
+        VAD_BUFFER_SECONDS,
       );
     },
   };

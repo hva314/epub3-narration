@@ -15,6 +15,7 @@ import { READALONG_CSS, checkPackage, editPackage, type PackageRefusal } from '.
 import { sentencesOf, type Sentence } from './sentences.ts';
 import { buildSmil, clipsDuration, type SmilClip } from './smil.ts';
 import { idPrefix, wrapPieces } from './wrap.ts';
+import { XmlSerializeError } from './serialize.ts';
 import { prepareXhtml, selfCheck, serializeXhtml } from './xhtml.ts';
 
 const XHTML_TYPE = 'application/xhtml+xml';
@@ -292,7 +293,15 @@ export function buildReadAlong(source: ReadAlongBuildSource, options: ReadAlongB
     if (wrapped.length === 0) return null;
 
     prepareXhtml(doc, { cssHref: relativeHref(section.entry, css), title: source.title, lang: source.locale });
-    const markup = serializeXhtml(doc);
+    let markup: string;
+    try {
+      markup = serializeXhtml(doc);
+    } catch (error) {
+      // Namespaces the section cannot be written with: it stays as the book has it, as when the check fails.
+      if (!(error instanceof XmlSerializeError)) throw error;
+      stats.sectionFallback += wrapped.length;
+      return null;
+    }
     const spans = new Map(wrapped.map((w) => [w.id, w.sentence.text]));
     if (!selfCheck(markup, source.locale, sentences.map((s) => s.text), spans)) {
       stats.sectionFallback += wrapped.length;

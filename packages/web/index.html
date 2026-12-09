@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="Turn an EPUB and its audiobook into a read-along EPUB 3 with Media Overlays, in your browser. The book and the audio are not uploaded.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/src/ui/site.css">
+    <title>Read-along EPUB maker (epub3-narration)</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#steps">Skip to the steps</a>
+    <div class="layout">
+      <header class="intro">
+        <p class="wordmark"><a href="./">epub3-narration</a></p>
+        <figure class="demo">
+          <blockquote class="demo-text">
+            <p><span class="s s1">Marley was dead: to begin with.</span> <span class="s s2">There is no doubt whatever about that.</span> <span class="s s3">The register of his burial was signed by the clergyman, the clerk, the undertaker, and the chief mourner.</span> <span class="s s4">Scrooge signed it.</span></p>
+          </blockquote>
+          <figcaption>The opening of <cite>A Christmas Carol</cite> in a read-along book: each sentence is marked while the narrator reads it.</figcaption>
+        </figure>
+        <h1>Make a read-along EPUB from a book and its audiobook</h1>
+        <p class="lede">Choose an EPUB and the audiobook’s files. The page listens to the narration, finds where each sentence is spoken, and writes an EPUB 3 with Media Overlays, so the text is marked as it is read aloud.</p>
+        <p class="privacy-line">Your book and audio are read and processed in this browser, and are not uploaded. <a href="#how">How this works</a></p>
+      </header>
+
+      <main class="sheet" id="steps" tabindex="-1">
+        <div class="notice notice-error" id="unsupported" hidden>
+          <p><strong>This browser cannot make the book.</strong> The page needs features that desktop Chrome, Edge and Firefox have, and this browser lacks:</p>
+          <ul></ul>
+        </div>
+        <p class="notice" id="touch-note" hidden>This site is made for desktop Chrome, Edge and Firefox.</p>
+        <ol class="steps">
+          <li class="step" id="step-book">
+            <h2><span class="step-num">1</span> Choose the book</h2>
+            <div class="step-body">
+              <div class="picker">
+                <input id="book" class="file-input" type="file" accept=".epub,application/epub+zip">
+                <label for="book" class="button" id="book-button">Choose an EPUB…</label>
+                <span class="picker-hint">or drop it on the page. Unencrypted EPUB 2 or 3, in English.</span>
+              </div>
+              <div class="book-card" id="book-card" hidden>
+                <p class="book-title" id="book-title"></p>
+                <p class="book-author" id="book-author"></p>
+                <p class="book-meta"><span id="book-language"></span> <span id="book-file"></span></p>
+              </div>
+              <p class="notice notice-warn" id="book-problem" hidden></p>
+            </div>
+          </li>
+
+          <li class="step" id="step-audio">
+            <h2><span class="step-num">2</span> Add the audiobook</h2>
+            <div class="step-body">
+              <div class="dropzone" id="dropzone">
+                <input id="audio" class="file-input" type="file" accept=".mp3,.m4a,.m4b,.mp4,audio/mpeg,audio/mp4,audio/x-m4a,audio/x-m4b" multiple>
+                <label for="audio" class="button" id="audio-button">Choose audio files…</label>
+                <input id="audio-more" class="file-input" type="file" accept=".mp3,.m4a,.m4b,.mp4,audio/mpeg,audio/mp4,audio/x-m4a,audio/x-m4b" multiple hidden>
+                <label for="audio-more" class="button" id="audio-more-button" hidden>Add files…</label>
+                <span class="picker-hint" id="audio-hint">or drop them here. MP3, M4A, M4B or MP4; they are put in order by name.</span>
+              </div>
+              <p class="notice notice-warn" id="audio-problem" hidden></p>
+              <div class="tracks-head" id="tracks-head" hidden>
+                <p id="tracks-summary"></p>
+                <button type="button" class="button button-small" id="sort" hidden>Sort by name</button>
+              </div>
+              <ol class="tracks" id="tracks" aria-label="Audio files, in reading order"></ol>
+              <details class="advanced">
+                <summary>Transcripts and date (optional)</summary>
+                <div class="field">
+                  <label for="transcripts">Transcripts, one for each audio file</label>
+                  <input id="transcripts" type="file" accept=".json,.srt,.vtt,application/json,text/vtt" multiple>
+                  <p class="hint">From the command-line tool’s <code>transcribe</code>, Whisper, SRT or WebVTT. The first transcript goes with the first file in the list, and so on; a file with a transcript is not listened to. <span id="transcripts-note"></span></p>
+                </div>
+                <div class="field">
+                  <label for="modified">Date written into the book</label>
+                  <input id="modified" type="text" placeholder="2026-01-01T00:00:00Z" autocomplete="off" spellcheck="false">
+                  <p class="hint">ISO 8601. Leave it empty to use the time the book is made; set it to make the same book twice, byte for byte.</p>
+                </div>
+              </details>
+            </div>
+          </li>
+
+          <li class="step" id="step-make">
+            <h2><span class="step-num">3</span> Make the read-along book</h2>
+            <div class="step-body">
+              <div class="actions">
+                <button id="start" type="button" class="button button-primary" disabled>Make the book</button>
+                <button id="stop" type="button" class="button" disabled>Stop</button>
+              </div>
+              <p class="hint" id="start-hint">Choose the book and add its audio first.</p>
+              <p class="hint">To listen to the audio, the page downloads the speech engine and the English speech model from this site when you start, about 44 MB.</p>
+              <p class="status" id="status" role="status"></p>
+              <div class="run" id="run" hidden>
+                <div class="overall">
+                  <progress id="overall" aria-label="Audio heard" hidden></progress>
+                  <p class="overall-text" id="overall-text"></p>
+                </div>
+                <p class="offline-note" id="offline-note" hidden>The speech model has loaded. While this book is made, the page fetches nothing else: you can disconnect from the network and the book will still be made.</p>
+                <figure class="heard" id="heard" hidden>
+                  <figcaption>Heard just now</figcaption>
+                  <blockquote><p><span class="mark" id="heard-text"></span></p></blockquote>
+                </figure>
+                <p class="match" id="match" hidden></p>
+                <ul class="warnings" id="warnings" aria-live="polite" hidden></ul>
+                <p class="notice notice-error" id="error" role="alert" hidden></p>
+                <details class="log">
+                  <summary>Details</summary>
+                  <pre id="log"></pre>
+                </details>
+              </div>
+            </div>
+          </li>
+
+          <li class="step" id="step-save">
+            <h2><span class="step-num">4</span> Save the book</h2>
+            <div class="step-body">
+              <p class="hint" id="save-empty">When the book is made, your browser saves it to your downloads.</p>
+              <div class="saved" id="saved" hidden>
+                <a id="save" class="button button-primary" hidden>Save it again</a>
+                <p class="save-name" id="save-name"></p>
+                <p id="save-stats"></p>
+                <p class="hint">Open it in a reading app that plays EPUB 3 Media Overlays. <a href="https://github.com/hva314/epub3-narration#reading-systems" rel="noreferrer">Reading apps tested so far</a></p>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </main>
+    </div>
+
+    <section class="about" id="how" aria-labelledby="how-title">
+      <h2 id="how-title">How this works, and your privacy</h2>
+      <div class="about-columns">
+        <div>
+          <h3>How this works</h3>
+          <ol class="about-steps">
+            <li>The page reads the EPUB and finds its sentences.</li>
+            <li>A speech recognition engine, running inside this page, listens to each audio file and writes down the words it hears and when.</li>
+            <li>Those words are matched to the book’s sentences, which gives each sentence its place in the audio.</li>
+            <li>The page writes a new EPUB 3 with the audio inside it and Media Overlays that tie each sentence to its moment in the audio.</li>
+          </ol>
+          <p>It is the same work, from the same code, as the <a href="https://github.com/hva314/epub3-narration#readme" rel="noreferrer">command-line tool</a>, which also listens to Vietnamese audiobooks.</p>
+        </div>
+        <div>
+          <h3>Your privacy</h3>
+          <ul class="privacy">
+            <li>The book and the audio are read and processed in this browser. They are not uploaded.</li>
+            <li>The page downloads only its own files, from this site: the page itself when you open it, then, when you make a book, the speech engine (15 MB) and the English speech model with its voice detector (29 MB), about 44 MB in all.</li>
+            <li>Once the speech model has loaded, the page fetches nothing else while that book is made. You can disconnect from the network and the book will still be made.</li>
+            <li>To check this yourself, open your browser’s developer tools, choose the Network tab, and make a book: every request is for a file on this site.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>epub3-narration is free software under the MIT licence.</p>
+      <p><a href="https://github.com/hva314/epub3-narration" rel="noreferrer">Source code on GitHub</a> <a href="notices.html">Third-party software and licences</a></p>
+    </footer>
+
+    <p class="visually-hidden" id="announce" aria-live="polite"></p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

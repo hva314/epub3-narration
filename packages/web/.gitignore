@@ -1,0 +1,4 @@
+# Built by `pnpm web-assets` from the pinned WebAssembly build and models; never committed.
+public/engine/
+public/models/
+dist/

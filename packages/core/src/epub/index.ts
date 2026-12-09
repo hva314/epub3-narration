@@ -8,4 +8,5 @@ export * from './smil.ts';
 export * from './opf.ts';
 export * from './wrap.ts';
 export * from './xhtml.ts';
+export * from './serialize.ts';
 export * from './build.ts';

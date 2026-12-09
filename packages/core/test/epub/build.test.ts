@@ -53,6 +53,33 @@ function book(chapters: number, sentences = 4) {
 }
 
 describe('buildReadAlong', () => {
+  it('leaves a section it cannot write as XML as the book has it, and builds the rest', () => {
+    const source = sourceOf(book(2, 3));
+    const [first, second] = source.sections as [ReadAlongBuildSection, ReadAlongBuildSection];
+    // An element whose own declaration contradicts its namespace: no XML says that.
+    const broken: ReadAlongBuildSection = {
+      ...first,
+      open: () => {
+        const doc = first.open()!;
+        doc.getElementsByTagName('h1')[0]!.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns', 'urn:other');
+        return doc;
+      },
+    };
+    const result = buildReadAlong(
+      { ...source, sections: [broken, second] },
+      {
+        cues: [
+          { section: 0, sentence: 0, track: 0, startMs: 0, endMs: 1500 },
+          { section: 1, sentence: 0, track: 0, startMs: 1500, endMs: 3000 },
+        ],
+        audio: [{ mediaType: 'audio/mpeg' }],
+        modified: '2026-12-04T00:00:00Z',
+      },
+    );
+    expect(result.stats).toMatchObject({ overlays: 1, sectionFallback: 1 });
+    expect(result.files.filter((f) => f.kind === 'replace').map((f) => f.entry)).toEqual(['OEBPS/ch2.xhtml', 'OEBPS/content.opf']);
+  });
+
   it('wraps cued sentences and declares the overlays, audio and durations', () => {
     const source = sourceOf(book(2, 3));
     const first = sentencesOf(source.sections[0]!.open()!, 'en').sentences;
