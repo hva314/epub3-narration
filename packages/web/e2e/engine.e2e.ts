@@ -62,8 +62,29 @@ function serve(seen: Seen[]): Promise<Server> {
 }
 
 interface Transcript {
-  segments: Array<{ text: string; start: number; end: number }>;
+  segments: Array<{ text: string; words?: Array<{ w: string; startMs: number }> }>;
   audioSec: number;
+}
+
+/**
+ * For each word the CLI heard, the browser's same word nearest in time (within 300 ms): how
+ * many were found, and the median of browser start minus CLI start. A decoder that runs ahead
+ * or behind shifts the median; MP3 decoder delay alone is 25-50 ms.
+ */
+function timing(expected: Transcript, actual: Transcript): { found: number; total: number; medianMs: number } {
+  const heard = actual.segments.flatMap((segment) => segment.words ?? []);
+  const deltas: number[] = [];
+  const wanted = expected.segments.flatMap((segment) => segment.words ?? []);
+  for (const word of wanted) {
+    let best: number | null = null;
+    for (const other of heard) {
+      const delta = other.startMs - word.startMs;
+      if (other.w === word.w && Math.abs(delta) <= 300 && (best === null || Math.abs(delta) < Math.abs(best))) best = delta;
+    }
+    if (best !== null) deltas.push(best);
+  }
+  deltas.sort((x, y) => x - y);
+  return { found: deltas.length, total: wanted.length, medianMs: deltas[deltas.length >> 1] ?? NaN };
 }
 
 const words = (transcript: Transcript): string[] =>
@@ -126,9 +147,17 @@ describe.each(ENGINES)('the speech engine in %s', (name, engine) => {
 
       const expected = JSON.parse(await readFile(reference, 'utf8')) as Transcript;
       const score = agreement(words(expected), words(transcript));
-      console.log(`${name}: ${transcript.segments.length} passages (CLI ${expected.segments.length}), ${(score * 100).toFixed(1)}% of words shared, ${transcript.audioSec} s of audio (CLI ${expected.audioSec} s) in ${seconds.toFixed(1)} s`);
+      const times = timing(expected, transcript);
+      console.log(
+        `${name}: ${transcript.segments.length} passages (CLI ${expected.segments.length}), ${(score * 100).toFixed(1)}% of words shared, ` +
+          `${times.found}/${times.total} words timed, median start ${times.medianMs} ms from the CLI's, ${transcript.audioSec} s of audio (CLI ${expected.audioSec} s) in ${seconds.toFixed(1)} s`,
+      );
       expect(score).toBeGreaterThanOrEqual(0.9);
-      expect(Math.abs(transcript.audioSec - expected.audioSec)).toBeLessThan(0.2);
+      // The same length to the millisecond or two, and words starting when the CLI's do: both
+      // fail if the decoder's start delay is not trimmed as ffmpeg trims it.
+      expect(Math.abs(transcript.audioSec - expected.audioSec)).toBeLessThanOrEqual(0.002);
+      expect(times.found).toBeGreaterThanOrEqual(0.9 * times.total);
+      expect(Math.abs(times.medianMs)).toBeLessThanOrEqual(5);
 
       // The only worker is the blob: one, and every request went to the site's own files.
       expect(workers.length).toBe(1);

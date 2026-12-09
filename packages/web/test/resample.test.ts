@@ -2,8 +2,10 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { downmix, Resampler } from '../src/engine/resample.ts';
 
-/** A ramp: sample i is i, which linear interpolation reproduces exactly at any position. */
-const ramp = (from: number, length: number): Float32Array => Float32Array.from({ length }, (_, i) => from + i);
+const tone = (hz: number, rate: number, length: number, amplitude = 0.5, from = 0): Float32Array =>
+  Float32Array.from({ length }, (_, i) => amplitude * Math.sin((2 * Math.PI * hz * (from + i)) / rate));
+
+const rms = (samples: Float32Array): number => Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length);
 
 function resampleInPieces(samples: Float32Array, rate: number, pieces: number[]): Float32Array {
   const resampler = new Resampler();
@@ -14,6 +16,7 @@ function resampleInPieces(samples: Float32Array, rate: number, pieces: number[])
     at += piece;
   }
   out.push(...resampler.push(samples.subarray(at), rate));
+  out.push(...resampler.end());
   return Float32Array.from(out);
 }
 
@@ -29,51 +32,73 @@ describe('downmix', () => {
 });
 
 describe('the resampler', () => {
-  it('passes 16 kHz audio through unchanged', () => {
-    const samples = ramp(0, 100);
-    expect(new Resampler().push(samples, 16_000)).toBe(samples);
+  it('rounds 16 kHz audio to 16-bit steps, as the CLI gets it from ffmpeg, and changes nothing else', () => {
+    const resampler = new Resampler();
+    expect(resampler.push(Float32Array.of(0.1, -1.5, 2, 1 / 32768), 16_000)).toEqual(Float32Array.of(3277 / 32768, -1, 32767 / 32768, 1 / 32768));
+    expect(resampler.end()).toEqual(new Float32Array(0));
   });
 
-  it('puts output sample j at input position j * rate / 16000', () => {
-    const out = new Resampler().push(ramp(0, 4410), 44_100);
-    expect(out.length).toBe(1600);
-    for (let j = 0; j < out.length; j++) expect(out[j]).toBeCloseTo((j * 44_100) / 16_000, 3);
+  it('keeps speech frequencies in place, centred on input position j * rate / 16000', () => {
+    for (const rate of [22_050, 44_100, 48_000, 11_025]) {
+      const out = resampleInPieces(tone(1000, rate, rate), rate, []);
+      const expected = tone(1000, 16_000, 16_000);
+      // Away from the mirrored ends, within a few 16-bit steps of the ideal 16 kHz tone.
+      const middle = out.subarray(200, 15_800);
+      const error = middle.map((x, i) => x - expected[200 + i]!);
+      expect(Math.max(...error.map(Math.abs))).toBeLessThan(0.002);
+    }
+  });
+
+  it('filters out what lies above 8 kHz instead of folding it into speech', () => {
+    // A 10 kHz tone at 44.1 kHz would alias to 6 kHz; the low-pass removes it.
+    expect(rms(resampleInPieces(tone(10_000, 44_100, 44_100), 44_100, []).subarray(200, -200))).toBeLessThan(0.002);
+    // A 7 kHz tone is inside the band and passes nearly whole.
+    expect(rms(resampleInPieces(tone(7000, 44_100, 44_100), 44_100, []).subarray(200, -200))).toBeGreaterThan(0.33);
   });
 
   it('does not drift over a long stream', () => {
-    // Ten million samples at 44.1 kHz in decoder-sized chunks: every output still sits on its
-    // exact input position (a ramp stays within float32's integer range up to 2^24).
+    // Two million samples at 44.1 kHz in decoder-sized pieces: the last part still lines up
+    // with the ideal tone to the sample, so chunk boundaries lose or add nothing.
     const resampler = new Resampler();
+    const length = 2_000_000;
     let produced = 0;
-    let worst = 0;
-    let fed = 0;
-    for (let from = 0; from < 10_000_000; from += 1152) {
-      fed += 1152;
-      const out = resampler.push(ramp(from, 1152), 44_100);
-      for (let k = 0; k < out.length; k++) worst = Math.max(worst, Math.abs(out[k]! - ((produced + k) * 44_100) / 16_000));
+    const tail: number[] = [];
+    for (let from = 0; from < length; from += 1152) {
+      const out = resampler.push(tone(440, 44_100, Math.min(1152, length - from), 0.5, from), 44_100);
       produced += out.length;
+      if (from > length - 20_000) for (const x of out) tail.push(x);
     }
-    // Every output whose right-hand neighbour has arrived: positions below the last input sample.
-    expect(produced).toBe(Math.ceil(((fed - 1) * 16_000) / 44_100));
-    expect(worst).toBeLessThanOrEqual(0.5);
+    const start = produced - tail.length;
+    const expected = tone(440, 16_000, tail.length, 0.5, start);
+    let worst = 0;
+    for (let i = 0; i < tail.length; i++) worst = Math.max(worst, Math.abs(tail[i]! - expected[i]!));
+    expect(tail.length).toBeGreaterThan(7000);
+    expect(worst).toBeLessThan(0.002);
   });
 
-  it('gives the same samples however the input is chunked', () => {
-    const samples = Float32Array.from({ length: 3000 }, (_, i) => Math.sin(i / 7));
-    for (const rate of [22_050, 44_100, 48_000, 8_000]) {
+  it('gives as many samples as the audio lasts, and the same samples however it is chunked', () => {
+    const samples = tone(300, 44_100, 5000).map((x, i) => x + 0.1 * Math.sin(i / 3));
+    for (const rate of [22_050, 44_100, 48_000, 8000]) {
       const whole = resampleInPieces(samples, rate, []);
+      expect(whole.length).toBe(Math.ceil((samples.length * 16_000) / rate));
       fc.assert(
-        fc.property(fc.array(fc.integer({ min: 0, max: 700 }), { maxLength: 10 }), (pieces) => {
+        fc.property(fc.array(fc.integer({ min: 0, max: 900 }), { maxLength: 10 }), (pieces) => {
           expect(resampleInPieces(samples, rate, pieces)).toEqual(whole);
         }),
-        { numRuns: 50 },
+        { numRuns: 40 },
       );
     }
   });
 
-  it('refuses a stream whose sample rate changes', () => {
+  it('refuses a stream whose sample rate changes, and audio after the end', () => {
     const resampler = new Resampler();
-    resampler.push(ramp(0, 10), 44_100);
-    expect(() => resampler.push(ramp(0, 10), 48_000)).toThrow('changes sample rate from 44100 Hz to 48000 Hz');
+    resampler.push(tone(440, 44_100, 10), 44_100);
+    expect(() => resampler.push(tone(440, 48_000, 10), 48_000)).toThrow('changes sample rate from 44100 Hz to 48000 Hz');
+    resampler.end();
+    expect(() => resampler.push(tone(440, 44_100, 10), 44_100)).toThrow('has ended');
+  });
+
+  it('refuses a rate it cannot resample exactly', () => {
+    expect(() => new Resampler().push(tone(440, 44_101, 10), 44_101)).toThrow('44101 Hz cannot be resampled');
   });
 });

@@ -106,12 +106,27 @@ export function frameHeader(bytes: Uint8Array, at: number): Omit<Mp3Frame, 'data
   return { length, sampleRate, channels: bytes[at + 3]! >> 6 === 3 ? 1 : 2, samples: version === 3 ? 1152 : 576 };
 }
 
-/** Feeds bytes in any pieces; hands back whole frames in order. */
+/** The header bits every frame of a stream shares: sync, version, layer and sample rate. */
+const SAME_HEADER_MASK = (0xffe00000 | (3 << 19) | (3 << 17) | (3 << 10)) >>> 0;
+
+function headerBits(bytes: Uint8Array, at: number): number {
+  return ((bytes[at]! << 24) | (bytes[at + 1]! << 16) | (bytes[at + 2]! << 8) | bytes[at + 3]!) >>> 0;
+}
+
+/**
+ * Feeds bytes in any pieces; hands back whole frames in order. As in ffmpeg, a frame must share
+ * the first frame's version, layer and sample rate, and after bytes that are not a frame (tags,
+ * cover art, junk) a frame header only counts when another matching one follows it, so data
+ * that merely looks like a header is not sent to the decoder.
+ */
 export class Mp3Demuxer {
   #pending = new Uint8Array(0);
   #skip = 0;
   #started = false;
   #gapless: Gapless | null = null;
+  #format: number | null = null;
+  /** Whether the pending bytes start where a frame is expected (no bytes were skipped). */
+  #inStep = true;
 
   /** How to trim the decoded audio; known once the first frame has been seen. */
   get gapless(): Gapless | null {
@@ -145,11 +160,24 @@ export class Mp3Demuxer {
     const frames: Mp3Frame[] = [];
     while (at + 4 <= buffer.length) {
       const header = frameHeader(buffer, at);
-      if (!header) {
+      const format = header ? (headerBits(buffer, at) & SAME_HEADER_MASK) >>> 0 : null;
+      if (!header || (this.#format !== null && format !== this.#format)) {
         at += 1;
+        this.#inStep = false;
         continue;
       }
       if (at + header.length > buffer.length) break;
+      if (!this.#inStep) {
+        const next = at + header.length;
+        // Wait for the bytes that confirm it; at the end of the file it is dropped.
+        if (next + 4 > buffer.length) break;
+        if (!frameHeader(buffer, next) || (headerBits(buffer, next) & SAME_HEADER_MASK) >>> 0 !== format) {
+          at += 1;
+          continue;
+        }
+      }
+      this.#format = format;
+      this.#inStep = true;
       const data = buffer.slice(at, at + header.length);
       at += header.length;
       if (!this.#gapless) {

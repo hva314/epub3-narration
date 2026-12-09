@@ -144,6 +144,24 @@ describe('the MP3 demuxer', () => {
     expect(demuxer.gapless).toEqual({ start: 0, length: null });
   });
 
+  it('sends nothing that only looks like a frame: other formats, or a header with no frame after it', () => {
+    // Cover art or tag data full of sync-like bytes after the last frame, then the end.
+    let seed = 7;
+    const noise = Uint8Array.from({ length: 65_536 }, () => (seed = (seed * 1103515245 + 12345) >>> 0) >>> 24);
+    const lookalike = concat(frame(MPEG1_STEREO, 417, 9), new Uint8Array(3));
+    const { frames } = demux(concat(...audio, new Uint8Array([0x54, 0x41, 0x47]), noise, lookalike, frame(MPEG2_MONO, 208, 4)), [1000, 5000, 20_000]);
+    // The MPEG 1 look-alike is another format; the last MPEG 2 frame follows junk and nothing
+    // confirms it, so it is dropped rather than risked.
+    expect(frames).toEqual(audio);
+  });
+
+  it('picks the stream up again after junk once a second frame confirms the first', () => {
+    const later = [frame(MPEG2_MONO, 208, 5), frame(MPEG2_MONO, 208, 6)];
+    // Junk with a header-like run inside it, out of step with the last frame.
+    const { frames } = demux(concat(audio[0]!, new Uint8Array([0x00, 0xff, 0xf3, 0x80]), new Uint8Array(40).fill(0x11), ...later), [3, 250]);
+    expect(frames).toEqual([audio[0], ...later]);
+  });
+
   it('knows nothing about trimming before it has seen a frame', () => {
     const demuxer = new Mp3Demuxer();
     expect(demuxer.push(id3(50).subarray(0, 20))).toEqual([]);

@@ -177,6 +177,7 @@ async function transcribe(current: Engine, track: number, file: File): Promise<v
     if (decoder.state !== 'closed') decoder.close();
     if (failure) throw failure instanceof Error ? failure : new Error(String(failure));
     if (!configured) throw new Error(`${file.name} has no MP3 audio in it`);
+    transcriber.feed(resampler.end());
     transcriber.end();
     if (transcriber.samples === 0) throw new Error(`${file.name} decoded to no audio`);
     post({ type: 'done', track, transcript: transcriber.transcript() });
