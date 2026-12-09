@@ -175,13 +175,14 @@ importers:
         version: 6.0.3
 
   packages/core:
+    dependencies:
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
     devDependencies:
       '@epub3-narration/test-epub':
         specifier: workspace:*
         version: link:../test-epub
-      fflate:
-        specifier: 0.8.3
-        version: 0.8.3
 
   packages/test-epub:
     dependencies:

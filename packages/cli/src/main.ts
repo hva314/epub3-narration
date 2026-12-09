@@ -11,7 +11,7 @@ import { systemNow } from './clock.ts';
 import { alignBook, alignerSentences, CueFileError, extractSentences, parseCueFile, type CueFile, type CueStats, type ExtractedBook } from './cues.ts';
 import { CliError, UsageError } from './errors.ts';
 import { loadEpub, type LoadedEpub } from './epub.ts';
-import { assembleEpub, checkOutputPath, writeEpub, type AudioFile } from './package.ts';
+import { assembleEpub, checkOutputPath, openAudio, writeEpub, type OpenAudio } from './package.ts';
 import { ensureModel, type EnsureModelOptions, type ModelPaths } from './asr/models.ts';
 import { transcribeAudio } from './asr/transcribe.ts';
 import { TranscriptionCancelled } from './asr/transcribe.ts';
@@ -274,20 +274,33 @@ async function packageCue(
 ): Promise<void> {
   const paths = audioPaths ?? cue.tracks.map((track) => resolveTrackPath(cueDir, track.path));
   if (paths.length !== cue.tracks.length) throw new CliError(`the cue file has ${cue.tracks.length} tracks, but ${paths.length} audio files were given`);
-  const audio: AudioFile[] = [];
-  const types: ReadAlongAudioType[] = [];
-  for (const path of paths) {
-    let mediaType;
-    try {
-      mediaType = audioTypeOf(path);
-      const info = await stat(path);
-      if (!info.isFile() || info.size === 0) throw new Error('not a non-empty file');
-    } catch (error) {
-      throw new CliError(`${path}: ${error instanceof Error ? error.message : String(error)}`);
+  const opened: OpenAudio[] = [];
+  try {
+    const types: ReadAlongAudioType[] = [];
+    for (const path of paths) {
+      try {
+        types.push(audioTypeOf(path));
+        opened.push(await openAudio(path));
+      } catch (error) {
+        throw new CliError(`${path}: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
-    types.push(mediaType);
+    await buildBook(cue, loaded, upgraded, options, io, types, opened);
+  } finally {
+    await Promise.all(opened.map((audio) => audio.close().catch(() => undefined)));
   }
-  // Read after the build so the builder's chosen audio entries line up with the bytes.
+}
+
+/** Builds the overlays and streams the book, with every audio file already open. */
+async function buildBook(
+  cue: CueFile,
+  loaded: LoadedEpub,
+  upgraded: UpgradedBook,
+  options: CliOptions,
+  io: Io,
+  types: readonly ReadAlongAudioType[],
+  opened: readonly OpenAudio[],
+): Promise<void> {
   const cues: ReadAlongBuildCue[] = cue.cues.map((entry) => ({
     section: entry.section,
     sentence: entry.sentence,
@@ -302,13 +315,11 @@ async function packageCue(
     ...(options.narrator ? { narrator: options.narrator } : {}),
     ...(options.quiet ? {} : { onProgress: (done, total) => io.log(`  overlays: ${done}/${total} sections`) }),
   });
-  for (const [i, path] of paths.entries()) {
-    audio.push({ entry: built.audio[i]!, bytes: new Uint8Array(await readFile(path)) });
-  }
-  const bytes = assembleEpub({ loaded, upgraded, built, audio, modified: isoDate(options.modified) });
+  const audio = opened.map((source, i) => ({ entry: built.audio[i]!, source }));
   const output = resolve(io.cwd, options.output ?? defaultOutput(loaded.path, 'make'));
   checkOutputPath(loaded.path, output);
-  const result = await writeEpub(output, bytes, {
+  const input = { loaded, upgraded, built, audio, modified: isoDate(options.modified) };
+  const result = await writeEpub(output, (sink) => assembleEpub(input, sink), {
     force: options.force,
     ...(options.verify === false
       ? {}

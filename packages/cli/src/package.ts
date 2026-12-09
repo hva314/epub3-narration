@@ -1,22 +1,23 @@
 // Assembles the final EPUB: the source's entries (with the upgrader's replacements and
 // removals), the builder's XHTML/SMIL/CSS/package document, the nav document, and the stored
-// audio. The file is written beside the destination as `.part`, verified, and only then
-// renamed over the output, so a failed build never leaves a half book.
+// audio. The zip streams to a `.part` file beside the destination, one audio chunk at a time;
+// the file is verified and only then renamed over the output, so a failed build never leaves a
+// half book.
 import { createHash } from 'node:crypto';
-import { rename, rm, stat, writeFile } from 'node:fs/promises';
+import { open, rename, rm, stat, type FileHandle } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { strToU8, zipSync, type Zippable } from 'fflate';
-import type { ReadAlongBuildResult } from '@epub3-narration/core';
+import { strToU8 } from 'fflate';
+import { writeZip, type ReadAlongBuildResult, type ZipEntry, type ZipSink, type ZipSource } from '@epub3-narration/core';
 import type { LoadedEpub } from './epub.ts';
 import type { UpgradedBook } from './upgrade.ts';
 
-/** Largest output the in-memory zip writer is asked to make. */
-export const MAX_OUTPUT_BYTES = 2 * 1024 * 1024 * 1024;
 const MIMETYPE = 'application/epub+zip';
+/** How much of an audio file is read at a time. */
+const CHUNK_BYTES = 1024 * 1024;
 
 export interface AudioFile {
   entry: string;
-  bytes: Uint8Array;
+  source: ZipSource;
 }
 
 export interface AssembleInput {
@@ -68,35 +69,67 @@ export function checkOutputPath(source: string, output: string): void {
 }
 
 /**
- * The EPUB bytes. `built.files` are applied after the source; the nav addition and audio last.
- * Text is deflated and audio is stored, so reading systems can play it in place.
+ * The zip entries in output order: the source (with replacements in place), the build, the nav
+ * addition, then the audio. Text is deflated and audio is stored, so reading systems can play it
+ * in place.
  */
-export function assembleEpub(input: AssembleInput): Uint8Array {
+export function epubEntries(input: AssembleInput): ZipEntry[] {
   checkFiles(input);
-  // A null prototype keeps an entry named __proto__ an ordinary key, not a prototype change.
-  const files: Zippable = Object.create(null) as Zippable;
-  files.mimetype = [strToU8(MIMETYPE), { level: 0 }];
-  let total = 0;
-  const put = (entry: string, bytes: Uint8Array, stored: boolean) => {
-    total += bytes.length;
-    if (total > MAX_OUTPUT_BYTES) throw new Error(`the output would exceed ${MAX_OUTPUT_BYTES / 1024 / 1024 / 1024} GiB`);
-    files[entry] = stored ? [bytes, { level: 0 }] : bytes;
-  };
+  // Map.set on an existing name replaces the data and keeps the name's place.
+  const files = new Map<string, ZipEntry>();
+  const put = (name: string, data: Uint8Array | ZipSource, store = false) => files.set(name, { name, data, store });
+  put('mimetype', strToU8(MIMETYPE), true);
   const replaced = new Map(input.built.files.filter((file) => file.kind === 'replace').map((file) => [file.entry, file.text]));
   for (const [entry, bytes] of input.loaded.files) {
     if (entry.endsWith('/') || entry === 'mimetype' || input.upgraded.removed.has(entry)) continue;
     const replacement = input.upgraded.baseReplacements.get(entry);
-    if (replacement !== undefined) put(entry, strToU8(replacement), false);
-    else put(entry, bytes, false);
+    put(entry, replacement !== undefined ? strToU8(replacement) : bytes);
   }
   for (const file of input.built.files) {
     if (file.kind === 'replace') continue;
-    put(file.entry, strToU8(file.text), false);
+    put(file.entry, strToU8(file.text));
   }
-  for (const [entry, text] of input.upgraded.baseAdditions) put(entry, strToU8(text), false);
-  for (const file of replaced) put(file[0], strToU8(file[1]), false);
-  for (const audio of input.audio) put(audio.entry, audio.bytes, true);
-  return zipSync(files, { mtime: input.modified });
+  for (const [entry, text] of input.upgraded.baseAdditions) put(entry, strToU8(text));
+  for (const [entry, text] of replaced) put(entry, strToU8(text));
+  for (const audio of input.audio) put(audio.entry, audio.source, true);
+  return [...files.values()];
+}
+
+/** Writes the EPUB to `sink`; returns its size. Fails before writing when it would reach 4 GiB. */
+export function assembleEpub(input: AssembleInput, sink: ZipSink): Promise<number> {
+  return writeZip(epubEntries(input), sink, { mtime: input.modified });
+}
+
+/** An audio file read through one open handle, so its size and bytes come from the same file. */
+export interface OpenAudio extends ZipSource {
+  close(): Promise<void>;
+}
+
+/** Opens `path` for streaming into the zip. Throws when it is not a non-empty regular file. */
+export async function openAudio(path: string): Promise<OpenAudio> {
+  const handle: FileHandle = await open(path, 'r');
+  try {
+    const info = await handle.stat();
+    if (!info.isFile() || info.size === 0) throw new Error('not a non-empty file');
+    const size = info.size;
+    return {
+      size,
+      async *chunks() {
+        for (let position = 0; position < size; ) {
+          const buffer = new Uint8Array(Math.min(CHUNK_BYTES, size - position));
+          const { bytesRead } = await handle.read(buffer, 0, buffer.length, position);
+          // A file that shrank ends early; the zip writer then refuses the short read.
+          if (bytesRead === 0) return;
+          position += bytesRead;
+          yield bytesRead === buffer.length ? buffer : buffer.subarray(0, bytesRead);
+        }
+      },
+      close: () => handle.close(),
+    };
+  } catch (error) {
+    await handle.close();
+    throw error;
+  }
 }
 
 export interface WriteOptions {
@@ -105,8 +138,12 @@ export interface WriteOptions {
   verify?: (part: string) => Promise<void>;
 }
 
-/** Writes `bytes` to `output` atomically; returns its size and SHA-256. */
-export async function writeEpub(output: string, bytes: Uint8Array, options: WriteOptions): Promise<{ bytes: number; sha256: string }> {
+/**
+ * Writes what `write` sends to its sink to `output`, atomically: into `output.part` (created
+ * fresh, never through an existing file or link), verified, then renamed. Returns the size and
+ * SHA-256, hashed as the bytes go by.
+ */
+export async function writeEpub(output: string, write: (sink: ZipSink) => Promise<unknown>, options: WriteOptions): Promise<{ bytes: number; sha256: string }> {
   const exists = await stat(output).then(
     () => true,
     () => false,
@@ -114,11 +151,22 @@ export async function writeEpub(output: string, bytes: Uint8Array, options: Writ
   if (exists && !options.force) throw new Error(`${output} already exists; use --force to replace it`);
   const part = `${output}.part`;
   await rm(part, { force: true });
+  const hash = createHash('sha256');
+  let bytes = 0;
   try {
-    await writeFile(part, bytes, { mode: 0o644 });
+    const handle = await open(part, 'wx', 0o644);
+    try {
+      await write(async (chunk) => {
+        hash.update(chunk);
+        for (let at = 0; at < chunk.length; ) at += (await handle.write(chunk, at, chunk.length - at)).bytesWritten;
+        bytes += chunk.length;
+      });
+    } finally {
+      await handle.close();
+    }
     await options.verify?.(part);
     await rename(part, output);
-    return { bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') };
+    return { bytes, sha256: hash.digest('hex') };
   } catch (error) {
     await rm(part, { force: true }).catch(() => undefined);
     throw error;
