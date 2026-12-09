@@ -71,5 +71,16 @@ function blobWorkers(): Plugin {
 export default defineConfig({
   base: '/epub3-narration/',
   plugins: [siteAssets(defaultAssetOptions(fileURLToPath(new URL('public', import.meta.url)))), contentSecurityPolicy(), blobWorkers()],
-  build: { target: 'es2022', sourcemap: false, modulePreload: { polyfill: false } },
+  build: {
+    target: 'es2022',
+    sourcemap: false,
+    modulePreload: { polyfill: false },
+    // Two pages: the converter, and the third-party notices.
+    rolldownOptions: {
+      input: {
+        index: fileURLToPath(new URL('index.html', import.meta.url)),
+        notices: fileURLToPath(new URL('notices.html', import.meta.url)),
+      },
+    },
+  },
 });

@@ -1,0 +1,1132 @@
+/* The site's one stylesheet, for the converter and the notices page. System fonts only: the
+   Content-Security-Policy allows no font files, and none are needed. One bold element: the
+   highlighter mark a read-along book puts on the sentence being read. It marks the sentence in
+   the opening passage, the file being listened to, the passage heard last, and finished steps. */
+
+:root {
+  color-scheme: light dark;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", P052, "URW Palladio L", "TeX Gyre Pagella", Georgia, serif;
+  --sans: Seravek, "Gill Sans Nova", "Ubuntu Sans", Ubuntu, Calibri, "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "Ubuntu Sans Mono", "DejaVu Sans Mono", monospace;
+
+  --paper: #eef1f4;
+  --sheet: #ffffff;
+  --ink: #1c2637;
+  --ink-soft: #4b5565;
+  --ink-faint: #6a7382;
+  --rule: #d6dbe2;
+  --rule-strong: #8b94a2;
+  --hover: rgb(28 38 55 / 0.07);
+  --mark: #fbe189;
+  --mark-soft: #fdf1c4;
+  --mark-edge: #b58900;
+  --mark-ink: #1c2637;
+  --fill: #8c6500;
+  --track: #dfe3e9;
+  --focus: #1f5bd6;
+  --link: #24489c;
+  --warn-bg: #fdf3d7;
+  --warn-ink: #6a4700;
+  --error-bg: #fbe8e8;
+  --error-ink: #9a1c22;
+  --drop: #e8eefb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #121722;
+    --sheet: #1a2130;
+    --ink: #e4e8ef;
+    --ink-soft: #a8b2c1;
+    --ink-faint: #8590a1;
+    --rule: #2d3648;
+    --rule-strong: #6c778a;
+    --hover: rgb(228 232 239 / 0.08);
+    --mark: #e9c75f;
+    --mark-soft: #3a3420;
+    --mark-edge: #e9c75f;
+    --mark-ink: #121722;
+    --fill: #e2bd4e;
+    --track: #2d3648;
+    --focus: #8eb2ff;
+    --link: #9dbbff;
+    --warn-bg: #3a301a;
+    --warn-ink: #f1d79a;
+    --error-bg: #3d1f24;
+    --error-ink: #ffb4b8;
+    --drop: #1e2a44;
+  }
+}
+
+/* Base */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+a {
+  color: var(--link);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 10;
+  padding: 0.5rem 0.9rem;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--sheet);
+  font-family: var(--sans);
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* The highlighter */
+
+.mark {
+  background: var(--mark);
+  color: var(--mark-ink);
+  padding: 0.04em 0.14em;
+  border-radius: 0.2em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Layout: the introduction beside the steps */
+
+.layout {
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: 3rem 2.5rem 0;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 4.5rem;
+  align-items: start;
+}
+
+.intro {
+  position: sticky;
+  top: 3rem;
+}
+
+.wordmark {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.wordmark a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.demo {
+  margin: 2.25rem 0 2rem;
+}
+
+.demo-text {
+  margin: 0;
+  font-size: clamp(1.5rem, 1rem + 1.15vw, 2.1rem);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.demo-text p {
+  margin: 0;
+}
+
+.demo .s {
+  padding: 0.04em 0.14em;
+  margin: 0 -0.14em;
+  border-radius: 0.2em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* The one moving thing: the mark reads through the passage once, about four seconds, and stays
+   on the last sentence. Without motion, the first sentence is marked. */
+@media (prefers-reduced-motion: reduce) {
+  .demo .s1 {
+    background: var(--mark);
+    color: var(--mark-ink);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .demo .s {
+    animation: read 1.05s ease-in-out both;
+  }
+
+  .demo .s1 {
+    animation-delay: 0.5s;
+  }
+
+  .demo .s2 {
+    animation-delay: 1.55s;
+  }
+
+  .demo .s3 {
+    animation-delay: 2.6s;
+    animation-duration: 1.4s;
+  }
+
+  .demo .s4 {
+    animation-name: read-last;
+    animation-delay: 4s;
+    animation-duration: 0.3s;
+  }
+}
+
+@keyframes read {
+  0%,
+  100% {
+    background-color: transparent;
+    color: inherit;
+  }
+
+  12%,
+  90% {
+    background-color: var(--mark);
+    color: var(--mark-ink);
+  }
+}
+
+@keyframes read-last {
+  from {
+    background-color: transparent;
+  }
+
+  to {
+    background-color: var(--mark);
+    color: var(--mark-ink);
+  }
+}
+
+.demo figcaption {
+  margin-top: 1rem;
+  max-width: 32em;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.lede {
+  margin: 0 0 1.25rem;
+  max-width: 34em;
+}
+
+.privacy-line {
+  margin: 0;
+  max-width: 34em;
+  padding-left: 0.9rem;
+  border-left: 3px solid var(--mark-edge);
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+/* The sheet with the four steps */
+
+.sheet {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 2.25rem 2.5rem 2.5rem;
+}
+
+.sheet:focus {
+  outline: none;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.step {
+  padding: 1.6rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.step:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.step:last-child {
+  padding-bottom: 0;
+}
+
+.step h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0 0 0.9rem;
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.step-num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 50%;
+  font-size: 1.05rem;
+  line-height: 1;
+  color: var(--ink-soft);
+}
+
+.step.complete .step-num {
+  background: var(--mark);
+  border-color: var(--mark-edge);
+  color: var(--mark-ink);
+}
+
+.step-body {
+  padding-left: 2.8rem;
+}
+
+/* Controls */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.05rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 0.95rem/1.2 var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--hover);
+}
+
+.button-primary {
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+.button-primary:hover {
+  background: var(--ink-soft);
+  border-color: var(--ink-soft);
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.button:disabled:hover {
+  background: transparent;
+}
+
+.button-primary:disabled:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.button-small {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+/* A file input stays in the tab order, unseen; its label is the button people see. */
+.file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.file-input:focus-visible + .button {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.file-input:disabled + .button {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.picker,
+.dropzone {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.picker-hint {
+  flex: 1 1 14rem;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.dropzone {
+  padding: 1.5rem 1.25rem;
+  border: 1.5px dashed var(--rule-strong);
+  border-radius: 8px;
+}
+
+.dropzone.compact {
+  padding: 0.75rem 1rem;
+}
+
+body.dropping .dropzone {
+  border-color: var(--focus);
+  border-style: solid;
+  background: var(--drop);
+}
+
+.hint {
+  margin: 0.6rem 0 0;
+  max-width: 40em;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.notice {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  background: var(--paper);
+  font-family: var(--sans);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.notice-warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+
+.notice-error {
+  background: var(--error-bg);
+  color: var(--error-ink);
+}
+
+.notice a {
+  color: inherit;
+}
+
+.notice p,
+.notice ul {
+  margin: 0;
+}
+
+.notice ul {
+  margin-top: 0.4rem;
+  padding-left: 1.25rem;
+}
+
+#unsupported,
+#touch-note {
+  margin: 0 0 1.75rem;
+}
+
+/* Step 1: the book as its title page gives it */
+
+.book-card {
+  margin-top: 1.1rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.book-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.book-author {
+  margin: 0.1rem 0 0;
+  font-style: italic;
+}
+
+.book-author:empty {
+  display: none;
+}
+
+.book-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.4rem 0 0;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+/* Step 2: the files, in reading order */
+
+.tracks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1.25rem 0 0.4rem;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.tracks-head p {
+  margin: 0;
+}
+
+/* A long audiobook scrolls inside its list, so step 3 stays near; the file being heard is kept in view. */
+.tracks {
+  position: relative;
+  max-height: 25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  margin: 0 -4px;
+  padding: 0 4px 4px;
+  font-family: var(--sans);
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.track {
+  display: grid;
+  grid-template-columns: 0.75rem 1.75rem minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "grip position main side actions"
+    ". . bar bar bar";
+  align-items: center;
+  column-gap: 0.6rem;
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.track:first-child {
+  border-top: 1px solid var(--rule);
+}
+
+.grip {
+  grid-area: grip;
+  width: 0.6rem;
+  height: 1rem;
+  color: var(--ink-faint);
+  background-image: radial-gradient(currentColor 1.1px, transparent 1.4px);
+  background-size: 5px 5px;
+  cursor: grab;
+}
+
+.track-position {
+  grid-area: position;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.track-main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.track-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.track-detail {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.track-side {
+  grid-area: side;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
+.track-actions {
+  grid-area: actions;
+  display: flex;
+  gap: 0.1rem;
+}
+
+.track-progress {
+  grid-area: bar;
+  height: 4px;
+  margin-top: 0.35rem;
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.icon-button svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.icon-button:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.icon-button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.tracks.locked .grip,
+.tracks.locked .track-actions {
+  visibility: hidden;
+}
+
+.track[data-state="listening"] {
+  background: var(--mark-soft);
+}
+
+.track[data-state="listening"] .track-side {
+  color: var(--ink);
+}
+
+.track.dragging {
+  opacity: 0.45;
+}
+
+.track.drop-before {
+  box-shadow: inset 0 3px 0 var(--focus);
+}
+
+.track.drop-after {
+  box-shadow: inset 0 -3px 0 var(--focus);
+}
+
+progress {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--track);
+  color: var(--fill);
+  overflow: hidden;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--track);
+  border-radius: 3px;
+}
+
+progress::-webkit-progress-value {
+  background: var(--fill);
+  border-radius: 3px;
+}
+
+progress::-moz-progress-bar {
+  background: var(--fill);
+  border-radius: 3px;
+}
+
+.advanced {
+  margin-top: 1.25rem;
+  font-family: var(--sans);
+  font-size: 0.92rem;
+}
+
+.advanced summary,
+.log summary {
+  width: fit-content;
+  color: var(--ink-soft);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 1rem;
+  justify-items: start;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field input[type="text"] {
+  width: min(100%, 22rem);
+  padding: 0.5rem 0.65rem;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 6px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 0.92rem var(--sans);
+}
+
+.field input[type="file"] {
+  max-width: 100%;
+  font: 0.88rem var(--sans);
+  color: var(--ink-soft);
+}
+
+.field input[type="file"]::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.3rem 0.7rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 0.85rem var(--sans);
+  cursor: pointer;
+}
+
+.field .hint {
+  margin: 0;
+}
+
+/* Step 3: making the book */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.status {
+  margin: 1rem 0 0;
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.status:empty {
+  display: none;
+}
+
+.run {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.overall:has(> progress[hidden]):has(> .overall-text:empty) {
+  display: none;
+}
+
+.overall progress {
+  height: 8px;
+  border-radius: 4px;
+}
+
+.overall-text {
+  margin: 0.4rem 0 0;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.overall-text:empty {
+  display: none;
+}
+
+.offline-note {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-left: 3px solid var(--mark-edge);
+  background: var(--paper);
+  border-radius: 0 6px 6px 0;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.heard {
+  margin: 0;
+}
+
+.heard figcaption {
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.heard blockquote {
+  margin: 0.3rem 0 0;
+}
+
+.heard p {
+  margin: 0;
+  font-size: 1.2rem;
+  font-style: italic;
+  line-height: 1.6;
+}
+
+.heard .mark::before,
+.heard .mark::after {
+  content: "…";
+}
+
+.match {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.warnings {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.warnings li {
+  padding: 0.65rem 0.9rem;
+  border-radius: 6px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+
+.warnings li.note {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.run .notice {
+  margin: 0;
+}
+
+.log pre {
+  max-height: 16rem;
+  margin: 0.5rem 0 0;
+  padding: 0.75rem 0.9rem;
+  overflow: auto;
+  border-radius: 6px;
+  background: var(--paper);
+  font: 0.78rem/1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.log {
+  font-family: var(--sans);
+  font-size: 0.85rem;
+}
+
+/* Step 4 */
+
+.saved {
+  display: grid;
+  justify-items: start;
+  gap: 0.35rem;
+}
+
+.saved p {
+  margin: 0;
+}
+
+.saved .button {
+  margin-bottom: 0.4rem;
+}
+
+.save-name {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+#save-stats {
+  font-family: var(--sans);
+  font-size: 0.92rem;
+}
+
+/* How this works, privacy, footer */
+
+.about {
+  max-width: 82rem;
+  margin: 5rem auto 0;
+  padding: 0 2.5rem;
+}
+
+.about > h2 {
+  margin: 0 0 1.5rem;
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.about-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4.5rem;
+}
+
+.about h3 {
+  margin: 0 0 0.6rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.about ol,
+.about ul {
+  margin: 0 0 1rem;
+  padding-left: 1.3rem;
+  max-width: 36em;
+}
+
+.about li {
+  margin-bottom: 0.45rem;
+  padding-left: 0.2rem;
+}
+
+.about li::marker {
+  color: var(--ink-soft);
+}
+
+.about p {
+  max-width: 36em;
+}
+
+.footer {
+  max-width: 82rem;
+  margin: 4rem auto 0;
+  padding: 1.5rem 2.5rem 3rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.footer p {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+.footer::before {
+  content: "";
+  flex-basis: 100%;
+  height: 1px;
+  margin-bottom: 1rem;
+  background: var(--rule);
+}
+
+/* The notices page */
+
+.notices {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 3rem 2.5rem 0;
+}
+
+.notices h1 {
+  margin-top: 2rem;
+  font-size: 1.9rem;
+}
+
+.notices > p,
+.notices section > p {
+  max-width: 40em;
+}
+
+.notices h2 {
+  margin: 2.5rem 0 0.75rem;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.notices h3 {
+  margin: 1.75rem 0 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.notices table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.notices th,
+.notices td {
+  padding: 0.55rem 0.75rem 0.55rem 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+.notices th {
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.notices pre {
+  margin: 0.5rem 0 0;
+  padding: 1rem;
+  max-height: 24rem;
+  overflow: auto;
+  border-radius: 6px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  font: 0.78rem/1.5 var(--mono);
+  white-space: pre-wrap;
+}
+
+.notices .footer {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Narrow windows: one column (the site is made for desktop browsers, but should not break) */
+
+@media (max-width: 62rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+    padding: 2rem 1.25rem 0;
+  }
+
+  .intro {
+    position: static;
+  }
+
+  .sheet {
+    padding: 1.5rem 1.25rem 1.75rem;
+  }
+
+  .about,
+  .footer,
+  .notices {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  .about-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+}
+
+@media (max-width: 34rem) {
+  .step-body {
+    padding-left: 0;
+  }
+
+  .track {
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+    grid-template-areas:
+      "position main actions"
+      ". side side"
+      ". bar bar";
+  }
+
+  .grip {
+    display: none;
+  }
+}
