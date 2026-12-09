@@ -94,6 +94,39 @@ describe('parseContent', () => {
     expect(own.doc.doctype?.publicId).toBe('-//W3C//DTD XHTML 1.1//EN');
   });
 
+  it("expands the internal subset's entities itself, and reads external ones as nothing, as Chromium does", () => {
+    const subset = `<!DOCTYPE html [
+      <!ENTITY % remote SYSTEM "http://example.invalid/p.dtd"> %remote;
+      <!ENTITY external SYSTEM "http://example.invalid/e.xml">
+      <!ENTITY public PUBLIC "-//X//Y//EN" "http://example.invalid/f.xml">
+      <!ENTITY inner "<em>B&#38;#38;</em>">
+      <!ENTITY outer "a &inner; c">
+      <!ENTITY nbsp "N">
+      <!ENTITY outer "ignored: the first declaration binds">
+    ]>`;
+    const { doc, html } = parseContent(page('<p title="x&external;y">1&external;2&public;3 &outer; &nbsp;</p>', subset));
+    expect(html).toBe(false);
+    const p = doc.getElementsByTagName('p')[0]!;
+    expect(p.getAttribute('title')).toBe('xy');
+    expect(p.textContent).toBe('123 a B& c N');
+    expect(p.getElementsByTagName('em')[0]!.textContent).toBe('B&');
+  });
+
+  it("reads the XML specification's entity example as the specification says", () => {
+    const example = `<!DOCTYPE html [<!ENTITY example "<p>An ampersand (&#38;#38;) may be escaped numerically (&#38;#38;#38;) or with a general entity (&amp;amp;).</p>">]>`;
+    const { doc, html } = parseContent(page('&example;', example));
+    expect(html).toBe(false);
+    expect(doc.getElementsByTagName('p')[0]!.textContent).toBe('An ampersand (&) may be escaped numerically (&#38;) or with a general entity (&amp;).');
+  });
+
+  it('reads a file whose entities expand without end as HTML, without expanding them', () => {
+    const lol = Array.from({ length: 9 }, (_, k) => `<!ENTITY lol${k + 1} "${`&lol${k};`.repeat(10)}">`).join('');
+    const bomb = parseContent(page('<p>&lol9;</p>', `<!DOCTYPE html [<!ENTITY lol0 "lol">${lol}]>`));
+    expect(bomb.html).toBe(true);
+    expect(bomb.doc.body.textContent!.length).toBeLessThan(5000);
+    expect(parseContent(page('<p>&self;</p>', '<!DOCTYPE html [<!ENTITY self "x&self;">]>')).html).toBe(true);
+  });
+
   it('finds the end of a doctype past quoted strings and an internal subset', () => {
     const { doc, html } = parseContent(page('<p>A&nbsp;b</p>', '<!DOCTYPE html SYSTEM "a>b.dtd" [ <!-- don\'t ] > --> <!ATTLIST p x CDATA "]>"> ]>'));
     expect(html).toBe(false);

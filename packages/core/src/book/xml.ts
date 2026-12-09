@@ -82,15 +82,51 @@ function doctypeExtent(text: string, from: number): { end: number; subset: strin
   return null;
 }
 
+/** XML's own five references, which every parser knows. */
+const PREDEFINED = new Set(['amp', 'lt', 'gt', 'quot', 'apos']);
+/** How deep entity references may nest, and how many characters they may add to one document. */
+const MAX_ENTITY_DEPTH = 16;
+const MAX_ENTITY_CHARS = 1 << 20;
+
+const ENTITY_DECLARATION =
+  /<!ENTITY\s+(%\s+)?([^\s"'>%;]+)\s+(?:"([^"]*)"|'([^']*)'|(?:SYSTEM|PUBLIC)(?:\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))*)\s*>/g;
+
 /**
- * The text an XML parser should see, the same in every engine: the XHTML entities as numeric
- * references, and the document type without the external DTD it cites. Browsers resolve those
- * names for a file that cites an XHTML DTD, and jsdom resolves none: Node read such a chapter as
- * HTML, where `<a id="x"/>` opens an element that swallows the paragraph. An internal subset
- * stays (every engine reads the entities it declares), and so do comments, CDATA and
- * processing instructions.
+ * The general entities an internal subset declares: an internal one by its replacement text
+ * (character references in it expanded, as XML does when it reads the declaration), an external
+ * one as nothing, since no engine here may fetch it (Chromium reads such a file that way; Firefox
+ * and jsdom refused it). The first declaration of a name binds. Parameter entities, and every
+ * other declaration, are dropped.
  */
-function forXmlParser(text: string): { text: string; doctype: Doctype | null } {
+function declaredEntities(subset: string): Map<string, string> {
+  const declared = new Map<string, string>();
+  for (const m of subset.replace(/<!--[\s\S]*?-->/g, '').matchAll(ENTITY_DECLARATION)) {
+    const name = m[2]!;
+    if (m[1] || declared.has(name)) continue;
+    const literal = m[3] ?? m[4];
+    const text = (literal ?? '').replace(/&#(x[0-9a-fA-F]+|[0-9]+);/g, (_, n: string) => String.fromCodePoint(n.startsWith('x') ? parseInt(n.slice(1), 16) : parseInt(n, 10)));
+    declared.set(name, text);
+  }
+  return declared;
+}
+
+interface Entities {
+  declared: Map<string, string>;
+  /** Characters entity references may still add. */
+  budget: number;
+}
+
+/**
+ * The text an XML parser should see, the same in every engine: no DTD left for an engine to read
+ * its own way. Browsers resolve the XHTML names for a file that cites an XHTML DTD and jsdom
+ * resolves none (Node read such a chapter as HTML, where `<a id="x"/>` opens an element that
+ * swallows the paragraph), and engines disagree about entities they cannot load. So core
+ * resolves references itself: an entity the book's internal subset declares by its replacement
+ * text, an XHTML name by a numeric reference, and the document type keeps only its name.
+ * Comments, CDATA and processing instructions are copied as they are. Throws when entities nest
+ * too deeply or expand too far (an "entity expansion" bomb), so the file is read as HTML.
+ */
+function forXmlParser(text: string, entities: Entities = { declared: new Map(), budget: MAX_ENTITY_CHARS }, depth = 0): { text: string; doctype: Doctype | null } {
   let out = '';
   let doctype: Doctype | null = null;
   let copied = 0;
@@ -104,22 +140,31 @@ function forXmlParser(text: string): { text: string; doctype: Doctype | null } {
     const amp = text.indexOf('&', i);
     if (lt < 0 && amp < 0) break;
     if (amp >= 0 && (lt < 0 || amp < lt)) {
-      const semi = /^&([A-Za-z][A-Za-z0-9]*);/.exec(text.slice(amp, amp + 12));
-      const numeric = semi ? XHTML_ENTITIES.get(semi[1]!) : undefined;
-      if (semi && numeric) {
-        out += text.slice(copied, amp) + numeric;
-        copied = amp + semi[0].length;
-      }
       i = amp + 1;
+      const ref = /^&([A-Za-z_][\w.-]*);/.exec(text.slice(amp, amp + 80));
+      if (!ref || PREDEFINED.has(ref[1]!)) continue;
+      const name = ref[1]!;
+      let replacement: string | undefined;
+      const declared = entities.declared.get(name);
+      if (declared !== undefined) {
+        if (depth >= MAX_ENTITY_DEPTH) throw new Error(`the entity ${name} nests too deeply`);
+        replacement = forXmlParser(declared, entities, depth + 1).text;
+        entities.budget -= replacement.length;
+        if (entities.budget < 0) throw new Error('entities expand too far');
+      } else replacement = XHTML_ENTITIES.get(name);
+      if (replacement === undefined) continue;
+      out += text.slice(copied, amp) + replacement;
+      copied = i = amp + ref[0].length;
     } else if (text.startsWith('<!--', lt)) i = skipTo('-->', lt + 4);
     else if (text.startsWith('<![CDATA[', lt)) i = skipTo(']]>', lt + 9);
     else if (text.startsWith('<?', lt)) i = skipTo('?>', lt + 2);
-    else if (!doctype && text.startsWith('<!DOCTYPE', lt)) {
+    else if (depth === 0 && !doctype && text.startsWith('<!DOCTYPE', lt)) {
       const extent = doctypeExtent(text, lt);
       const ids = extent && DOCTYPE_IDS.exec(text.slice(lt, extent.end));
       if (!extent || !ids) break;
       doctype = { name: ids[1]!, publicId: ids[2] ?? ids[3] ?? '', systemId: ids[4] ?? ids[5] ?? ids[6] ?? ids[7] ?? '' };
-      out += `${text.slice(copied, lt)}<!DOCTYPE ${doctype.name}${extent.subset ? ` ${extent.subset}` : ''}>`;
+      entities.declared = declaredEntities(extent.subset);
+      out += `${text.slice(copied, lt)}<!DOCTYPE ${doctype.name}>`;
       copied = i = extent.end;
     } else i = lt + 1;
   }
