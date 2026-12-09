@@ -32,7 +32,7 @@ describe('buildCueFile', () => {
     }
   });
 
-  it('uses the best spike variant: starts snapped to the speech onsets fix the recogniser’s early first words', () => {
+  it('uses the best measured variant: starts snapped to the speech onsets fix the recogniser’s early first words', () => {
     // the simulated recogniser puts each chunk's first word 250 ms early (the VAD padding)
     const nar = biasedNarration();
     const plain = alignBook({ sentences: bookA().sentences, tracks: nar.tracks, transcripts: nar.transcripts });

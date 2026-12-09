@@ -95,7 +95,7 @@ export interface AlignOptions {
   /**
    * Chapter mode: stage 1 matches a track that lasts at least 1.5 times this many seconds as
    * pieces of about this length (an audiobook in one file). Unset or 0: every track whole, as
-   * in the spike. Not in DEFAULTS; buildCueFile sets it.
+   * in measurements. Not in DEFAULTS; buildCueFile sets it.
    */
   splitSec?: number;
   /** Attach the word alignment behind the cues as a non-enumerable `internals` property. */

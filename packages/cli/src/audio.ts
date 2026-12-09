@@ -1,5 +1,5 @@
 // Audio files the CLI can embed: the extension decides the EPUB media type, and ffprobe is
-// used for a duration when it is installed. Nothing is transcoded; a format the app cannot
+// used for a duration when it is installed. Nothing is transcoded; a format reading systems cannot
 // play is refused with a conversion hint.
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -7,7 +7,7 @@ import type { ReadAlongAudioType } from '@epub3-narration/core';
 
 const run = promisify(execFile);
 
-/** Media type by lower-case extension, in the app's supported set. */
+/** Media type by lower-case extension, in the set reading systems play. */
 const TYPES: Record<string, ReadAlongAudioType> = {
   '.mp3': 'audio/mpeg',
   '.m4a': 'audio/mp4',
@@ -19,7 +19,7 @@ const TYPES: Record<string, ReadAlongAudioType> = {
   '.aac': 'audio/aac',
 };
 
-/** Extensions the app cannot play, with the ffmpeg command that makes an M4A from one. */
+/** Extensions reading systems do not play, with the ffmpeg command that makes an M4A from one. */
 const UNSUPPORTED = new Set(['.wav', '.flac', '.webm', '.wma', '.aiff', '.aif', '.caf', '.alac']);
 
 export function extensionOf(path: string): string {
@@ -33,7 +33,7 @@ export function audioTypeOf(path: string): ReadAlongAudioType {
   const type = TYPES[ext];
   if (type) return type;
   if (UNSUPPORTED.has(ext)) {
-    throw new Error(`${path}: ${ext} is not a format the app plays; convert it first, e.g. ffmpeg -i … -c:a aac -b:a 128k out.m4a`);
+    throw new Error(`${path}: ${ext} is not a format EPUB reading systems play; convert it first, e.g. ffmpeg -i … -c:a aac -b:a 128k out.m4a`);
   }
   throw new Error(`${path}: unknown audio extension${ext ? ` ${ext}` : ''}; use MP3, M4A/M4B/MP4, Ogg/Opus or AAC`);
 }

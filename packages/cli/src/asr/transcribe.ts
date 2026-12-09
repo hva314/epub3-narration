@@ -1,7 +1,7 @@
 // One track from audio to a transcript: ffmpeg decodes to 16 kHz mono PCM on its standard
 // output, Silero VAD finds speech, and the sherpa transducer recognises each speech region.
 // Only one region and one recognition result are alive at a time, so a long audiobook does not
-// grow memory. The result is the app's transcript JSON (word times and raw VAD regions).
+// grow memory. The result is the transcript JSON (word times and raw VAD regions).
 import { spawn } from 'node:child_process';
 import { CliError } from '../errors.ts';
 import type { TranscriptFile, TxSegment } from '../transcripts.ts';
@@ -32,7 +32,7 @@ export class TranscriptionCancelled extends Error {
 }
 
 /**
- * Transcribes one file. `track` is written into the transcript (the app uses it to name the
+ * Transcribes one file. `track` is written into the transcript (it is used to name the
  * track). Throws CliError when ffmpeg, the model, or the audio cannot be used.
  */
 export async function transcribeAudio(audioPath: string, track: number, options: TranscribeOptions): Promise<TranscriptFile> {

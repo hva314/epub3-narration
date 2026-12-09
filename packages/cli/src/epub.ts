@@ -58,7 +58,7 @@ export interface LoadedEpub {
 
 const isElement = (node: Node | null): node is Element => node?.nodeType === 1;
 
-/** Element children with a local name (any namespace), like the app's OPF parser. */
+/** Element children with a local name (any namespace), as reading systems read the OPF. */
 function childrenOf(parent: Element, name: string): Element[] {
   return Array.from(parent.children).filter((child) => child.localName === name);
 }

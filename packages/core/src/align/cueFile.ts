@@ -1,4 +1,4 @@
-// The app-facing cue file: alignBook with the settings measured best in the spike
+// The cue file: alignBook with the settings measured best on real audiobooks
 // (chapter-first, starts snapped to the VAD speech onsets, also for anchored starts), reduced
 // to what playback needs: one {cfi, track, startMs, endMs} per cued sentence.
 import type { Clock } from '../clock.ts';
@@ -6,7 +6,7 @@ import { alignBook } from './align.ts';
 import type { AlignInput, AlignOptions, Verdict } from './types.ts';
 
 /**
- * alignBook options the app uses: the spike's best measured variant (chapter-first, starts
+ * alignBook options used by default: the best measured variant (chapter-first, starts
  * snapped to the VAD speech onsets, also anchored ones), plus stage 1 in 20-minute pieces for
  * long tracks, so an audiobook in one file is matched like one cut into chapters.
  */

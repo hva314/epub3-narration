@@ -1,6 +1,6 @@
-// Recognised tokens to words with times, a TypeScript port of the app's Words.kt (itself ported
-// from the matching spike): merge sub-word pieces at SentencePiece's ▁ marker (or by aligning
-// pieces to the model's text), normalize each word, and turn token start times into word spans.
+// Recognised tokens to words with times (first written in Kotlin for an Android reader): merge
+// sub-word pieces at SentencePiece's ▁ marker (or by aligning pieces to the model's text),
+// normalize each word, and turn token start times into word spans.
 export interface Word {
   w: string;
   startMs: number;
@@ -166,7 +166,7 @@ export function regroupByText(tokens: readonly string[], text: string): Group[] 
   return groups;
 }
 
-/** Kotlin's Math.rint: nearest integer, ties to even. */
+/** Math.rint as in Java/Kotlin: nearest integer, ties to even. */
 export function rint(value: number): number {
   const floor = Math.floor(value);
   const diff = value - floor;
@@ -233,7 +233,7 @@ export function interpolate(text: string, startMs: number, endMs: number): Word[
 
 /**
  * One recognised chunk as a transcript segment, or null when nothing was heard. Text in
- * capitals only (the English model's output) is lower-cased, like the app's "auto" mode.
+ * capitals only (the English model's output) is lower-cased, as in "auto" mode.
  */
 export function segment(rawText: string, rawTokens: readonly string[], times: readonly number[], startMs: number, endMs: number): Segment | null {
   let text = normText(rawText);

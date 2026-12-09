@@ -1,8 +1,7 @@
 // Turns a book's content documents and the cues of its narration into the files of an EPUB 3
 // Media Overlay book: each cued sentence wrapped in a <span id>, one SMIL file per narrated
 // section, a stylesheet, and the edited package document. The desktop CLI supplies documents
-// upgraded to EPUB 3 and cues from the aligner; the reading page has its own CFI-keyed build,
-// but both use the same primitives from this package.
+// upgraded to EPUB 3 and cues from the aligner.
 import {
   MAX_ENTRY_NAME,
   MAX_OVERLAY_AUDIO as MAX_TRACKS,
@@ -19,7 +18,7 @@ import { idPrefix, wrapPieces } from './wrap.ts';
 import { prepareXhtml, selfCheck, serializeXhtml } from './xhtml.ts';
 
 const XHTML_TYPE = 'application/xhtml+xml';
-// The size, file and track limits are the app's own build limits, from the bridge.
+// The size, file and track limits are in limits.ts.
 /** Longest narrator name written to the package document. */
 const MAX_NARRATOR = 500;
 
@@ -49,7 +48,7 @@ export interface ReadAlongBuildSection {
   manifestId: string | null;
   /** As the package document declares it. */
   mediaType: string | null;
-  /** Whether the text `open()` yields is UTF-8, as the app's own build requires. */
+  /** Whether the text `open()` yields is UTF-8, as the build requires. */
   utf8: boolean;
   /** A fresh parse of the section document, or null when it cannot be read. */
   open(): Document | null;

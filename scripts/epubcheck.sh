@@ -2,28 +2,29 @@
 # Checks EPUB files with EPUBCheck, on this machine only: the books are never uploaded. The one
 # network access is the first run's download of a pinned EPUBCheck release from its GitHub
 # releases page; the zip is checked against its SHA-256 before it is unpacked, then kept in
-# ~/.cache/focus-reader/epubcheck-<version>/ (outside git: the jars are too large to commit).
+# ~/.cache/epub3-narration/epubcheck-<version>/ (outside git: the jars are too large to commit).
+# Needs Java 11 or later (java on PATH, or JAVA_HOME).
 #   scripts/epubcheck.sh <file.epub> [more.epub ...]
 # Prints each file's messages counted by severity and by message ID. Exits 1 when a file has an
 # error or a fatal error, or EPUBCheck could not check it.
 set -euo pipefail
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 VERSION=5.4.0
 SHA256=33350c61038e71dfb3d45a76aed04bf5481e6d5500cb780f6e98db8bbd15a28c
 URL="https://github.com/w3c/epubcheck/releases/download/v${VERSION}/epubcheck-${VERSION}.zip"
-CACHE="$HOME/.cache/focus-reader/epubcheck-${VERSION}"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/epub3-narration/epubcheck-${VERSION}"
 
 if [[ $# -eq 0 ]]; then
   echo "usage: scripts/epubcheck.sh <file.epub> [more.epub ...]" >&2
   exit 2
 fi
 
-# shellcheck source=env.sh
-source "$HERE/env.sh"
-JAVA="$JAVA_HOME/bin/java"
-if [[ ! -x "$JAVA" ]]; then
-  echo "epubcheck: no JDK at $JAVA_HOME (see scripts/env.sh, or set FOCUS_JAVA_HOME)" >&2
+if [[ -n "${JAVA_HOME:-}" && -x "$JAVA_HOME/bin/java" ]]; then
+  JAVA="$JAVA_HOME/bin/java"
+elif command -v java >/dev/null 2>&1; then
+  JAVA="$(command -v java)"
+else
+  echo "epubcheck: no Java found: install Java 11 or later, or set JAVA_HOME" >&2
   exit 1
 fi
 
@@ -96,7 +97,8 @@ console.log(
 const ids = [...byId].sort((a, b) => rank(a[0].split(' ')[0]) - rank(b[0].split(' ')[0]) || a[0].localeCompare(b[0]));
 for (const [key, { count, places, message, at }] of ids) {
   const where = at?.path ? `, first at ${at.path}${at.line > 0 ? `:${at.line}` : ''}` : '';
-  console.log(`  ${key} x${count} (${places} ${places === 1 ? 'place' : 'places'}${where}): ${message}`);
+  const text = message.length > 240 ? `${message.slice(0, 240)}…` : message;
+  console.log(`  ${key} x${count} (${places} ${places === 1 ? 'place' : 'places'}${where}): ${text}`);
 }
 process.exit((bySeverity.get('FATAL') ?? 0) + (bySeverity.get('ERROR') ?? 0) > 0 ? 1 : 0);
 JS

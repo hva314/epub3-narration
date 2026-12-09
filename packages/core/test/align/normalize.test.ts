@@ -50,7 +50,7 @@ describe('English normalisation', () => {
   });
 
   it('treats words that are Object.prototype members as plain words', () => {
-    // the spike threw a TypeError on "constructor" (the abbreviation table was a plain object)
+    // an early version threw a TypeError on "constructor" (the abbreviation table was a plain object)
     expect(tok('The constructor of 3 toString')).toBe('the constructor of three tostring');
     expect(tok('Constructor 2constructor', 'vi')).toBe('constructor hai constructor');
   });
@@ -87,7 +87,7 @@ describe('Vietnamese normalisation', () => {
     expect(viCardinal(2020)).toEqual(['hai', 'nghìn', 'không', 'trăm', 'hai', 'mươi']);
     expect(viCardinal(3_000_000)).toEqual(['ba', 'triệu']);
     expect(viCardinal(1_000_000_000_000)).toEqual(['một', 'không', 'không', 'không', 'không', 'không', 'không', 'không', 'không', 'không', 'không', 'không', 'không']);
-    // beyond 1e21 String(n) has an exponent: the spike produced undefined words here
+    // beyond 1e21 String(n) has an exponent: an early version produced undefined words here
     expect(viCardinal(1e24)).toEqual(['một', 'hai', 'bốn']);
     expect(tok('1.000 và 3,5', 'vi')).toBe(tok('một nghìn và ba phẩy năm', 'vi'));
     expect(tok('v.v.', 'vi')).toBe(tok('vân vân', 'vi'));

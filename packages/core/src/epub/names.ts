@@ -4,8 +4,8 @@
 import type { CoreAudioType } from '../limits.ts';
 
 /**
- * Audio types a read-along book may carry. The app's own writer uses the core types; the
- * desktop CLI also accepts the other types the app's importer can play (`BookAudio.MIME_TYPES`).
+ * Audio types a read-along book may carry: the EPUB 3 core media types, plus the other types
+ * common reading systems play.
  */
 export type ReadAlongAudioType = CoreAudioType | 'audio/ogg' | 'audio/opus' | 'audio/aac';
 

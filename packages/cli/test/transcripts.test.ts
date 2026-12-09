@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseTranscript, TranscriptError } from '../src/transcripts.ts';
 
 describe('parseTranscript', () => {
-  it('reads the app transcript JSON, including VAD atoms', () => {
+  it('reads its own transcript JSON, including VAD atoms', () => {
     const parsed = parseTranscript(
       JSON.stringify({
         version: 1,

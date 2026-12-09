@@ -206,7 +206,7 @@ describe('alignBook', () => {
     expect(alignBook(input, { lang: 'vi' }).stats.lang).toBe('vi');
   });
 
-  it('keeps the spike defaults, and they cannot be changed', () => {
+  it('keeps the measured defaults, and they cannot be changed', () => {
     expect(DEFAULTS).toEqual({
       lang: 'auto', mode: 'chapter', quick: false, quickSec: 75, times: 'auto', margin: 400,
       k1: 5, k2: 4, minK: 2, maxCells: 4e6, edgeWords: 600, edgeBook: 600,

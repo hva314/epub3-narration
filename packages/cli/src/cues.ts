@@ -106,7 +106,7 @@ export interface AlignTracks {
 }
 
 /**
- * Runs the app's aligner over the book's sentences and the transcripts, then keeps only cues
+ * Runs the aligner over the book's sentences and the transcripts, then keeps only cues
  * whose sentence id exists. Cues are in book order, as `buildCueFile` leaves them.
  */
 /** The book's sentences as the aligner reads them; a sentence's id stands in for its CFI. */

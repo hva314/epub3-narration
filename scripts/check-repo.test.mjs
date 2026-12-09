@@ -5,11 +5,11 @@ const file = (path, size = 10) => ({ path, size });
 
 describe('findViolations', () => {
   it('accepts ordinary source files and .env.example', () => {
-    expect(findViolations([file('src/index.ts'), file('apps/mobile/.env.example'), file('README.md')])).toEqual([]);
+    expect(findViolations([file('src/index.ts'), file('packages/cli/.env.example'), file('README.md')])).toEqual([]);
   });
 
   it.each([
-    'apps/mobile/android/app/release.keystore',
+    'android/app/release.keystore',
     'upload.JKS',
     'certs/dist.p12',
     'AuthKey.p8',
@@ -20,7 +20,7 @@ describe('findViolations', () => {
     expect(findViolations([file(path)])).toEqual([{ path, reason: 'signing key or certificate' }]);
   });
 
-  it.each(['.env', 'apps/mobile/.env', '.env.local', '.env.production'])('rejects env file %s', (path) => {
+  it.each(['.env', 'packages/cli/.env', '.env.local', '.env.production'])('rejects env file %s', (path) => {
     expect(findViolations([file(path)])).toEqual([
       { path, reason: 'environment file (only .env.example may be committed)' },
     ]);

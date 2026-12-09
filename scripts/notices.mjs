@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Builds THIRD_PARTY_NOTICES.md from the app's production dependencies, the
-// code compiled into the reading page, and the vendored foliate-js and fonts.
+// Builds THIRD_PARTY_NOTICES.md from the CLI's production dependencies, the native libraries
+// inside sherpa-onnx, and the speech models the CLI downloads.
 //   node scripts/notices.mjs           write the file
 //   node scripts/notices.mjs --check   fail if it is out of date or a license is not allowed
 import { execFileSync } from 'node:child_process';
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = join(ROOT, 'THIRD_PARTY_NOTICES.md');
 
-/** Licenses the app may ship. Copyleft licenses (GPL, AGPL, LGPL) are not on it. */
+/** Licenses the tool may ship. Copyleft licenses (GPL, AGPL, LGPL) are not on it. */
 export const ALLOWED = new Set([
   '0BSD',
   'Apache-2.0',
@@ -41,67 +41,27 @@ export function licenseAllowed(expression) {
   return ALLOWED.has(expr);
 }
 
-/** Packages compiled into the app that pnpm cannot see. */
+/** Code inside the CLI's dependencies that pnpm cannot see. */
 const EXTRA = [
   {
-    name: 'foliate-js',
-    version: '78914aef (vendored in packages/foliate)',
-    license: 'MIT',
-    file: 'packages/foliate/LICENSE',
-  },
-  {
-    name: 'zip.js',
-    version: '(vendored in foliate-js)',
-    license: 'BSD-3-Clause',
-    text: `Copyright (c) 2023 Gildas Lormeau. All rights reserved.
-
-Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
-2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
-3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.`,
-  },
-  {
-    name: 'Literata (font, via @fontsource/literata)',
-    version: '5.3.0',
-    license: 'OFL-1.1',
-    file: 'packages/reader-web/node_modules/@fontsource/literata/LICENSE',
-  },
-  {
-    name: 'Atkinson Hyperlegible (font, via @fontsource/atkinson-hyperlegible)',
-    version: '5.3.0',
-    license: 'OFL-1.1',
-    file: 'packages/reader-web/node_modules/@fontsource/atkinson-hyperlegible/LICENSE',
-  },
-  {
-    // Gradle dependency of the read-aloud module (apps/mobile/modules/read-aloud/android/build.gradle).
-    name: 'AndroidX Media3 (media3-exoplayer, media3-session)',
-    version: '1.11.1',
-    license: 'Apache-2.0',
-    file: 'apps/mobile/modules/read-aloud/LICENSE-media3.txt',
-  },
-  {
-    // Speech recognition for audiobook matching (apps/mobile/modules/narration/android/build.gradle
-    // extracts the release AAR's Kotlin classes and JNI libraries).
-    name: 'sherpa-onnx (Android AAR: Kotlin API and JNI library)',
+    // Optional dependencies of sherpa-onnx-node: npm installs the one for this platform.
+    name: 'sherpa-onnx platform packages (sherpa-onnx-{linux,darwin,win}-*: native addon and library)',
     version: '2.0.3',
     license: 'Apache-2.0',
-    file: 'apps/mobile/modules/narration/LICENSE-sherpa-onnx.txt',
+    file: 'licenses/sherpa-onnx.txt',
   },
   {
-    name: 'ONNX Runtime (libonnxruntime.so, inside the sherpa-onnx AAR)',
+    name: 'ONNX Runtime (libonnxruntime, inside sherpa-onnx-node\'s platform package)',
     version: '1.28.2',
     license: 'MIT',
-    file: 'apps/mobile/modules/narration/LICENSE-onnxruntime.txt',
+    file: 'licenses/onnxruntime.txt',
   },
   {
-    // Compiled into libsherpa-onnx-jni.so (see the sherpa-onnx repository's cmake/ files).
-    name: 'Libraries inside libsherpa-onnx-jni.so: kissfft, utf8proc, nlohmann-json, hclust-cpp, Eigen',
+    // Compiled into sherpa-onnx's native library (see the sherpa-onnx repository's cmake/ files).
+    name: 'Libraries inside sherpa-onnx\'s native library: kissfft, utf8proc, nlohmann-json, hclust-cpp, Eigen',
     version: 'as pinned by sherpa-onnx 2.0.3',
     license: 'BSD-3-Clause AND MIT AND MPL-2.0',
-    text: `sherpa-onnx 2.0.3 compiles these libraries into its JNI library:
+    text: `sherpa-onnx 2.0.3 compiles these libraries into its native library:
 - kissfft: BSD-3-Clause, Copyright (c) 2003-2010 Mark Borgerding
 - utf8proc: MIT, Copyright (c) 2014-2021 Steven G. Johnson, Jiahao Chen, Tony Kelman, Jonas Fonseca, and other contributors
 - nlohmann/json: MIT, Copyright (c) 2013-2022 Niels Lohmann
@@ -110,6 +70,29 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 Their full licence texts are in the sherpa-onnx source distribution (https://github.com/k2-fsa/sherpa-onnx, tag v2.0.3).`,
   },
 ];
+
+/** Not in this repository: the CLI downloads them on first use (packages/cli/src/asr/models.ts). */
+export const DOWNLOADED = [
+  {
+    name: 'English speech model: sherpa-onnx-zipformer-small-en-2023-06-26',
+    source: 'https://huggingface.co/csukuangfj/sherpa-onnx-zipformer-small-en-2023-06-26',
+    license: 'Apache-2.0',
+  },
+  {
+    name: 'Vietnamese speech model: gipformer1.5-68M-rnnt',
+    source: 'https://huggingface.co/g-group-ai-lab/gipformer1.5-68M-rnnt',
+    license: 'MIT',
+  },
+  {
+    name: 'Silero VAD (voice activity detection)',
+    source: 'https://github.com/snakers4/silero-vad',
+    license: 'MIT',
+    file: 'licenses/silero-vad.txt',
+  },
+];
+
+/** License texts for packages that ship without one. */
+const LICENSE_FILES = { 'sherpa-onnx-node': 'licenses/sherpa-onnx.txt' };
 
 function licenseText(dir) {
   if (!dir || !existsSync(dir)) return null;
@@ -134,9 +117,10 @@ function pnpmLicenses(filter) {
 
 export function collect() {
   const seen = new Map();
-  for (const e of [...pnpmLicenses('mobile'), ...pnpmLicenses('@focus/reader-web')]) {
-    if (e.name.startsWith('@focus/') || e.name === 'mobile') continue;
-    seen.set(`${e.name}@${e.version}`, { ...e, text: licenseText(e.dir) });
+  for (const e of pnpmLicenses('epub3-narration')) {
+    if (e.name.startsWith('@epub3-narration/') || e.name === 'epub3-narration') continue;
+    const own = LICENSE_FILES[e.name];
+    seen.set(`${e.name}@${e.version}`, { ...e, text: own ? readFileSync(join(ROOT, own), 'utf8') : licenseText(e.dir) });
   }
   for (const e of EXTRA) {
     seen.set(`${e.name}@${e.version}`, { ...e, text: e.text ?? readFileSync(join(ROOT, e.file), 'utf8') });
@@ -148,14 +132,23 @@ export function render(packages) {
   const lines = [
     '# Third-party notices',
     '',
-    'Focus Reader includes the software listed below. Each keeps its own license; the',
-    'license texts follow the list, each text shown once for every package that uses it.',
+    'The epub3-narration CLI uses the software listed below. Each keeps its own license; the',
+    'license texts follow the lists, each text shown once for every package that uses it.',
     '',
     'Generated by `node scripts/notices.mjs` from the lockfile. Do not edit by hand.',
     '',
     '| Package | Version | License |',
     '|---|---|---|',
     ...packages.map((p) => `| ${p.name} | ${p.version} | ${p.license} |`),
+    '',
+    '## Downloaded on first use',
+    '',
+    'Not part of this repository: the CLI downloads these pinned files into its cache the first time',
+    'it transcribes audio.',
+    '',
+    '| Model | Source | License |',
+    '|---|---|---|',
+    ...DOWNLOADED.map((m) => `| ${m.name} | ${m.source} | ${m.license} |`),
     '',
     '## License texts',
     '',
@@ -168,6 +161,9 @@ export function render(packages) {
   }
   for (const [text, names] of [...groups].sort((a, b) => a[1][0].localeCompare(b[1][0]))) {
     lines.push(`### ${names.join(', ')}`, '', '```text', text.replace(/```/g, "'''"), '```', '');
+  }
+  for (const m of DOWNLOADED.filter((d) => d.file)) {
+    lines.push(`### ${m.name}`, '', '```text', readFileSync(join(ROOT, m.file), 'utf8').replace(/\r\n/g, '\n').trim(), '```', '');
   }
   return lines.join('\n');
 }

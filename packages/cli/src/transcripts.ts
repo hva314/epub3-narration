@@ -1,4 +1,4 @@
-// Reads the transcript formats the CLI accepts: the app's own transcript JSON, OpenAI
+// Reads the transcript formats the CLI accepts: this tool's own transcript JSON, OpenAI
 // Whisper's JSON (with or without word times), whisper.cpp's JSON, SRT and WebVTT. All are
 // reduced to the shared aligner's segments and words, in milliseconds.
 /** Longest cue end the aligner and playback accept (48 h). */
@@ -18,7 +18,7 @@ export interface TxSegment {
   words?: TxWord[];
 }
 
-/** A transcript in the shape the aligner reads (and the app stores). */
+/** A transcript in the shape the aligner reads (and `transcribe` writes). */
 export interface TranscriptFile {
   version?: number;
   track: string;

@@ -44,7 +44,7 @@ export interface ReadAlongOptions {
   audioExtension?: string;
   /** Audio entries stored (default, as Storyteller does) or deflated. */
   audioCompression?: 'stored' | 'deflated';
-  /** Leave the audio files out of the zip but keep their manifest items: the text-only copy the app opens. */
+  /** Leave the audio files out of the zip but keep their manifest items: a text-only copy a reader may keep. */
   textOnly?: boolean;
   /** rendition:layout pre-paginated. */
   fixedLayout?: boolean;
@@ -305,7 +305,7 @@ export function readAlongBook(opts: ReadAlongOptions = {}): ReadAlongBook {
   for (const file of audio) {
     resources.push(
       opts.textOnly
-        ? // in the manifest, not in the zip: what the app's text-only copy keeps
+        ? // in the manifest, not in the zip: what a text-only copy keeps
           { id: file.id, href: file.href, mediaType: file.mediaType, data: '', missing: true }
         : {
             id: file.id,

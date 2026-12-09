@@ -1,6 +1,6 @@
-// The speech models the CLI uses: the same pinned English, Vietnamese and Silero VAD files as
-// the Android app's Catalog.kt, downloaded once into the user's cache and verified by size and
-// SHA-256 before use. A --model-dir can point at files already on disk.
+// The speech models the CLI uses: pinned English, Vietnamese and Silero VAD files, downloaded
+// once into the user's cache and verified by size and SHA-256 before use. A --model-dir can
+// point at files already on disk.
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
@@ -156,7 +156,7 @@ export async function ensureVad(options: DownloadOptions, localDir?: string): Pr
   return ensureFile(VAD, options);
 }
 
-/** A model directory laid out with the app's file names; VAD is looked for beside it first. */
+/** A model directory laid out with the expected file names; VAD is looked for beside it first. */
 export async function localModel(dir: string): Promise<{ encoder: string; decoder: string; joiner: string; tokens: string }> {
   let names: string[];
   try {

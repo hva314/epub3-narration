@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Fails if the repo would publish something it must not: signing keys, env files,
-// or large files. Checks tracked files plus untracked files git would add.
+// or large files (audio, models and EPUBs are downloaded, never committed). Checks tracked files plus untracked files git would add.
 //   node scripts/check-repo.mjs
 import { execFileSync } from 'node:child_process';
 import { statSync } from 'node:fs';

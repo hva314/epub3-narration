@@ -1,4 +1,4 @@
-// Pure EPUB 3 Media Overlay logic shared by the reading page and the desktop CLI:
+// Pure EPUB 3 Media Overlay logic shared by the CLI and the browser version:
 // sentence segmentation, note detection, adding files to a read-along book, wrapping
 // sentences in spans, SMIL, packaged-document edits and the XHTML checks.
 export * from './notes.ts';

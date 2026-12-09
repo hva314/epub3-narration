@@ -249,7 +249,7 @@ function thousandths(frac) {
   return (frac[3] ?? '0') >= '5' ? whole + 1 : whole;
 }
 
-/** A SMIL clock value in ms, rounded as the reading page rounds it (overlays.ts); null if it is none. */
+/** A SMIL clock value in ms, rounded to the ms as reading systems do; null if it is none. */
 export function parseClockMs(value) {
   const v = value.trim();
   let m;

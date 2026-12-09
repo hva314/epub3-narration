@@ -69,7 +69,7 @@ export function checkOutputPath(source: string, output: string): void {
 
 /**
  * The EPUB bytes. `built.files` are applied after the source; the nav addition and audio last.
- * Text is deflated and audio is stored, as the app's importer plays it in place.
+ * Text is deflated and audio is stored, so reading systems can play it in place.
  */
 export function assembleEpub(input: AssembleInput): Uint8Array {
   checkFiles(input);
