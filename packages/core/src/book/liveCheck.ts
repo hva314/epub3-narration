@@ -1,7 +1,7 @@
 // The live match check while the audiobook is transcribed: how much of the text recognised so
 // far is in the book (core LiveMatch, the aligner's own anchors). A wrong audiobook is reported
 // within minutes instead of after hours of transcription; nothing is stopped.
-import { LiveMatch, type LiveReport, type SentenceIn, type TxSegment } from '@epub3-narration/core';
+import { LiveMatch, type LiveReport, type SentenceIn, type TxSegment } from '../index.ts';
 
 /** A progress line per this much audio of a track. */
 export const LIVE_LINE_MS = 60_000;

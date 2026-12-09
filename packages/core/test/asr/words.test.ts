@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildWords, groupTokens, interpolate, normText, normWord, regroupByText, segment } from '../src/asr/words.ts';
+import { buildWords, groupTokens, interpolate, normText, normWord, regroupByText, segment } from '../../src/asr/words.ts';
 
 const TOKENS = [' AFTER', ' E', 'AR', 'LY', ' NIGHT', 'F', 'A', 'LL', ' THE', ' YE', 'LL', 'OW', ' LA', 'M', 'P', 'S', ' WOULD', ' LIGHT', ' UP', ' HE'];
 const TIMES = [0, 0.64, 0.76, 0.84, 1.08, 1.36, 1.44, 1.56, 1.72, 1.84, 1.96, 2.04, 2.2, 2.32, 2.36, 2.44, 2.6, 2.76, 3.04, 3.24];

@@ -2,11 +2,13 @@
   "name": "@epub3-narration/core",
   "version": "0.1.0",
   "private": true,
-  "description": "Aligner and EPUB 3 Media Overlay builder. No Node APIs: runs in Node (with a DOM) and in browsers.",
+  "description": "Reads and upgrades EPUBs, aligns transcripts to sentences, builds EPUB 3 Media Overlays and streams the zip. No Node APIs: runs in Node (with a DOM) and in browsers.",
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./book": "./src/book/index.ts",
+    "./asr": "./src/asr/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."

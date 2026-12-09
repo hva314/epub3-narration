@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ModelPaths } from '../src/asr/models.ts';
 import type { SpeechSegmentView } from '../src/asr/sherpa.ts';
 import { transcribeAudio } from '../src/asr/transcribe.ts';
-import type { TxSegment } from '../src/transcripts.ts';
+import type { TxSegment } from '@epub3-narration/core/book';
 
 const RATE = 16_000;
 /** The fake VAD reports one speech region per this many samples it is given. */

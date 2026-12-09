@@ -4,11 +4,10 @@
 // grow memory. The result is the transcript JSON (word times and raw VAD regions).
 import { spawn } from 'node:child_process';
 import { CliError } from '../errors.ts';
-import type { TranscriptFile, TxSegment } from '../transcripts.ts';
+import type { TranscriptFile, TxSegment } from '@epub3-narration/core/book';
 import type { ModelPaths } from './models.ts';
 import { loadSherpa } from './sherpa.ts';
-import { WavParser } from './wav.ts';
-import { segment as toSegment } from './words.ts';
+import { WavParser, segment as toSegment } from '@epub3-narration/core/asr';
 
 const RATE = 16_000;
 const WINDOW = 512;

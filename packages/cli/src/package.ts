@@ -8,8 +8,7 @@ import { open, rename, rm, stat, type FileHandle } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { strToU8 } from 'fflate';
 import { writeZip, type ReadAlongBuildResult, type ZipEntry, type ZipSink, type ZipSource } from '@epub3-narration/core';
-import type { LoadedEpub } from './epub.ts';
-import type { UpgradedBook } from './upgrade.ts';
+import type { LoadedEpub, UpgradedBook } from '@epub3-narration/core/book';
 
 const MIMETYPE = 'application/epub+zip';
 /** How much of an audio file is read at a time. */

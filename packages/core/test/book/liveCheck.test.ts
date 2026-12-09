@@ -1,6 +1,6 @@
-import type { SentenceIn, TxSegment } from '@epub3-narration/core';
+import type { SentenceIn, TxSegment } from '../../src/index.ts';
 import { describe, expect, it } from 'vitest';
-import { LiveCheck, LIVE_LINE_MS, verdictWarning } from '../src/liveCheck.ts';
+import { LiveCheck, LIVE_LINE_MS, verdictWarning } from '../../src/book/liveCheck.ts';
 
 /** A made-up word per number, letters only: every five words of the book occur once. */
 const madeUp = (prefix: string, n: number): string => {

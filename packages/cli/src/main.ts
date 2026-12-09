@@ -5,21 +5,34 @@
 import { mkdir, readFile, realpath, stat, writeFile, rename, rm } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { ZipLimitError, buildReadAlong, type ReadAlongAudioType, type ReadAlongBuildCue } from '@epub3-narration/core';
+import {
+  alignBook,
+  alignerSentences,
+  CueFileError,
+  extractSentences,
+  LiveCheck,
+  parseCueFile,
+  parseTranscript,
+  upgradeEpub,
+  verdictWarning,
+  type CueFile,
+  type CueStats,
+  type ExtractedBook,
+  type LoadedEpub,
+  type TranscriptFile,
+  type UpgradedBook,
+} from '@epub3-narration/core/book';
 import { parseCli, USAGE, VERSION, type CliOptions, type Lang } from './args.ts';
 import { audioTypeOf, probeDurationMs } from './audio.ts';
 import { systemNow } from './clock.ts';
-import { alignBook, alignerSentences, CueFileError, extractSentences, parseCueFile, type CueFile, type CueStats, type ExtractedBook } from './cues.ts';
 import { CliError, UsageError } from './errors.ts';
-import { loadEpub, type LoadedEpub } from './epub.ts';
+import { loadEpub } from './epub.ts';
 import { assembleEpub, checkOutputPath, openAudio, writeEpub, type OpenAudio } from './package.ts';
 import { ensureModel, type EnsureModelOptions, type ModelPaths } from './asr/models.ts';
 import { transcribeAudio } from './asr/transcribe.ts';
 import { TranscriptionCancelled } from './asr/transcribe.ts';
-import { parseTranscript, type TranscriptFile } from './transcripts.ts';
-import { upgradeEpub, type UpgradedBook } from './upgrade.ts';
 import { verifyEpub, type VerifyResult } from './verify.ts';
-import { installDomGlobals } from './xml.ts';
-import { LiveCheck, verdictWarning } from './liveCheck.ts';
+import { installDomGlobals } from './dom.ts';
 
 export interface CliIo {
   cwd?: string;

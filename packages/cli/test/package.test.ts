@@ -6,8 +6,7 @@ import { strToU8, zipSync, type Zippable } from 'fflate';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ZipLimitError, type ZipSink, type ZipSource } from '@epub3-narration/core';
 import { assembleEpub, checkOutputPath, epubEntries, openAudio, safeEntry, writeEpub, type AssembleInput } from '../src/package.ts';
-import type { LoadedEpub, OpfPackage } from '../src/epub.ts';
-import type { UpgradedBook } from '../src/upgrade.ts';
+import type { LoadedEpub, OpfPackage, UpgradedBook } from '@epub3-narration/core/book';
 
 const dirs: string[] = [];
 afterEach(async () => {

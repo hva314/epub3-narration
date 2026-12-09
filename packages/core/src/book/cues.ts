@@ -1,12 +1,12 @@
 // Sentence extraction from an upgraded book and the cue file the CLI writes between `align`
 // and `build`: one entry per cued sentence, keyed by its stable section/sentence id, bound to
 // the original book's SHA-256 so a changed book cannot silently get the wrong narration.
-import { buildCueFile, type SentenceIn } from '@epub3-narration/core';
+import { buildCueFile, type SentenceIn } from '../index.ts';
 
 /** Longest cue end the aligner and playback accept (48 h). */
 const MAX_CUE_MS = 48 * 3600 * 1000;
-import type { ReadAlongAudioType, ReadAlongBuildCue } from '@epub3-narration/core';
-import { sentencesOf } from '@epub3-narration/core';
+import type { ReadAlongAudioType, ReadAlongBuildCue } from '../index.ts';
+import { sentencesOf } from '../index.ts';
 import type { UpgradedBook } from './upgrade.ts';
 import type { TranscriptFile } from './transcripts.ts';
 
