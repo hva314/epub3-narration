@@ -1,7 +1,7 @@
 import { buildEpub } from '@epub3-narration/test-epub';
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { afterEach, describe, expect, it } from 'vitest';
 import { main as runInspector } from '../src/inspect.mjs';
@@ -218,6 +218,41 @@ describe('epub3-narration end to end', () => {
     const forced = await run(['build', book, '--cues', cues, '--allow-different-book', '--modified', MODIFIED, '-o', join(dir, 'ok.epub')], dir);
     expect(forced.code).toBe(0);
     expect(forced.warnings.join('\n')).toMatch(/different book/);
+  });
+
+  /** A book and its cue file, plus a cue file track pointing at a private file elsewhere. */
+  async function outsideTrack(kind: 'relative' | 'absolute' | 'symlink') {
+    const { dir, book, tx, audio } = await fixture();
+    const cues = join(dir, 'book.cues.json');
+    expect((await run(['align', book, '--audio', audio, '--transcript', tx, '--lang', 'en', '-o', cues], dir)).code).toBe(0);
+    const outside = await mkdtemp(join(tmpdir(), 'epub3-narration-private-'));
+    dirs.push(outside);
+    const secret = join(outside, 'voice-memo.m4a');
+    await writeFile(secret, Uint8Array.from([0x53, 0x45, 0x43, 0x52, 0x45, 0x54]));
+    await symlink(secret, join(dir, 'linked.m4a'));
+    const path = kind === 'relative' ? relative(dir, secret) : kind === 'absolute' ? secret : 'linked.m4a';
+    const cue = JSON.parse(await readFile(cues, 'utf8')) as { tracks: Array<{ path: string }> };
+    cue.tracks.push({ ...cue.tracks[0]!, path });
+    await writeFile(cues, JSON.stringify(cue));
+    return { dir, book, cues };
+  }
+
+  // A cue file from someone else must not be able to copy the user's own files into the book.
+  it.each(['relative', 'absolute', 'symlink'] as const)('refuses cue file audio outside its folder (%s path)', async (kind) => {
+    const { dir, book, cues } = await outsideTrack(kind);
+    const out = join(dir, 'out.epub');
+    const refused = await run(['build', book, '--cues', cues, '--modified', MODIFIED, '-o', out], dir);
+    expect(refused.code).toBe(1);
+    expect(refused.warnings.join('\n')).toMatch(/outside the cue file's folder/);
+    await expect(stat(out)).rejects.toThrow();
+  });
+
+  it('reads cue file audio outside its folder with --trust-cue-paths, and lists it', async () => {
+    const { dir, book, cues } = await outsideTrack('symlink');
+    const trusted = await run(['build', book, '--cues', cues, '--trust-cue-paths', '--modified', MODIFIED, '-o', join(dir, 'out.epub')], dir);
+    expect(trusted.code).toBe(0);
+    expect(trusted.logs.join('\n')).toContain('audio 2: ');
+    expect(trusted.logs.join('\n')).toContain('linked.m4a');
   });
 
   it('refuses a fixed-layout book and a missing transcript with --no-asr', async () => {

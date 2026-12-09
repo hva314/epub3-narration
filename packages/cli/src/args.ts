@@ -29,6 +29,7 @@ export interface CliOptions {
   threads: number;
   narrator: string | null;
   allowDifferentBook: boolean;
+  trustCuePaths: boolean;
   help: boolean;
   version: boolean;
 }
@@ -56,6 +57,7 @@ const OPTIONS = {
   threads: { type: 'string' },
   narrator: { type: 'string' },
   'allow-different-book': { type: 'boolean' },
+  'trust-cue-paths': { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'V' },
 } as const;
@@ -91,6 +93,7 @@ Options:
   --narrator <name>         media:narrator metadata
   --modified <ISO-8601>     dcterms:modified and zip time (default: now)
   --allow-different-book    build even when the cue file's book SHA-256 differs
+  --trust-cue-paths         build: read audio the cue file names outside its own folder
   --verify / --no-verify    check the finished file's zip layout and durations (default: on)
   --force                   replace an existing output
   --quiet                   no progress lines
@@ -163,6 +166,7 @@ export function parseCli(argv: readonly string[], now: () => Date = systemNow): 
       threads: 4,
       narrator: null,
       allowDifferentBook: false,
+      trustCuePaths: false,
       help,
       version,
     };
@@ -201,7 +205,10 @@ export function parseCli(argv: readonly string[], now: () => Date = systemNow): 
     if (cues === null) throw new UsageError('build needs --cues');
     if (audio.length > 0 && transcripts.length > 0) throw new UsageError('build takes audio overrides with --audio, not transcript files');
     if (transcripts.length > 0) throw new UsageError('build does not read transcripts; align writes the cue file');
-  } else if (command !== 'transcribe') {
+  } else if (v['trust-cue-paths'] === true) {
+    throw new UsageError('--trust-cue-paths is only for build');
+  }
+  if (command !== 'build' && command !== 'transcribe') {
     if (audio.length === 0) throw new UsageError(`${command} needs at least one --audio file`);
     if (transcripts.length > audio.length) throw new UsageError('there are more --transcript files than --audio files');
     if (cues !== null) throw new UsageError('--cues is only for build');
@@ -231,6 +238,7 @@ export function parseCli(argv: readonly string[], now: () => Date = systemNow): 
     threads,
     narrator,
     allowDifferentBook: v['allow-different-book'] === true,
+    trustCuePaths: v['trust-cue-paths'] === true,
     help,
     version,
   };

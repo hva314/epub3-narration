@@ -77,6 +77,12 @@ describe('parseCli', () => {
     expect(() => parse(['make', 'b.epub', '--audio', 'a', '--threads', '0'])).toThrow(/--threads/);
     expect(() => parse(['make', 'b.epub', '--audio', 'a', '--modified', 'yesterday'])).toThrow(/not a date/);
     expect(() => parse(['make', 'b.epub', '--audio', 'a', '--unknown'])).toThrow(UsageError);
+    expect(() => parse(['make', 'b.epub', '--audio', 'a', '--trust-cue-paths'])).toThrow(/--trust-cue-paths is only for build/);
+  });
+
+  it('trusts a cue file\'s audio paths only when asked', () => {
+    expect(parse(['build', 'b.epub', '--cues', 'c.json']).trustCuePaths).toBe(false);
+    expect(parse(['build', 'b.epub', '--cues', 'c.json', '--trust-cue-paths']).trustCuePaths).toBe(true);
   });
 
   it('prints help and version without requiring a command', () => {

@@ -84,6 +84,11 @@ Builds the read-along EPUB from a cue file. No ffmpeg or speech model is used. I
 file made for a different book (by SHA-256). `--audio` can replace the cue file's audio paths,
 in order.
 
+`build` lists the audio files it puts into the book, and only reads audio from the cue file's
+own folder (or below it), so a cue file someone else made cannot copy your own recordings into
+the book. If your audio is elsewhere, pass it with `--audio`, or use `--trust-cue-paths` for a
+cue file you made yourself.
+
 ### `transcribe`
 
 ```sh
@@ -111,6 +116,7 @@ Writes one audio file's transcript, which `--transcript` can reuse later.
 | `--narrator <name>` | `media:narrator` metadata |
 | `--modified <ISO-8601>` | `dcterms:modified` and zip timestamps (default: now; set it for reproducible output) |
 | `--allow-different-book` | Build even when the cue file's book SHA-256 differs |
+| `--trust-cue-paths` | Let `build` read audio the cue file names outside its own folder |
 | `--verify` / `--no-verify` | Check the finished file's zip layout and durations (default: on) |
 | `--force` | Replace an existing output |
 | `--quiet`, `--verbose` | Less progress; stack traces on unexpected failures |

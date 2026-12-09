@@ -2,8 +2,8 @@
 // sentences, transcribe/align the audiobook, build the overlay files, and write a verified
 // EPUB. `runCli` returns an exit code and takes its streams/clock/verifier as arguments so the
 // whole command surface can be exercised without spawning a process.
-import { mkdir, readFile, stat, writeFile, rename, rm } from 'node:fs/promises';
-import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { mkdir, readFile, realpath, stat, writeFile, rename, rm } from 'node:fs/promises';
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { buildReadAlong, type ReadAlongAudioType, type ReadAlongBuildCue } from '@epub3-narration/core';
 import { parseCli, USAGE, VERSION, type CliOptions, type Lang } from './args.ts';
 import { audioTypeOf, probeDurationMs } from './audio.ts';
@@ -91,6 +91,35 @@ function relativeForCue(fromDir: string, path: string): string {
 
 function resolveTrackPath(baseDir: string, path: string): string {
   return resolve(baseDir, path);
+}
+
+/** Whether `path` is `dir` or inside it. */
+function within(dir: string, path: string): boolean {
+  const rel = relative(dir, path);
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+}
+
+/**
+ * The audio files a cue file names. Unless the cue file is trusted, every one must be inside the
+ * cue file's folder, also once symlinks are followed: a cue file from someone else could
+ * otherwise copy the user's own recordings into a book they then share.
+ */
+async function cueTrackPaths(cue: CueFile, cueDir: string, trusted: boolean): Promise<string[]> {
+  const paths = cue.tracks.map((track) => resolveTrackPath(cueDir, track.path));
+  if (trusted) return paths;
+  const realDir = await realpath(cueDir);
+  for (const [i, track] of cue.tracks.entries()) {
+    const path = paths[i]!;
+    // A missing file is reported later, with the other checks of each track.
+    const real = await realpath(path).catch(() => null);
+    if (isAbsolute(track.path) || !within(cueDir, path) || (real !== null && !within(realDir, real))) {
+      throw new CliError(
+        `the cue file names audio outside the cue file's folder: ${track.path}`,
+        'a cue file from someone else could use this to copy your files into the book; pass the audio with --audio, or use --trust-cue-paths for a cue file you made',
+      );
+    }
+  }
+  return paths;
 }
 
 async function readJson(path: string): Promise<unknown> {
@@ -363,6 +392,9 @@ async function runAlignOrMake(options: CliOptions, io: Io): Promise<void> {
     checkOutputPath(bookPath, output);
     await writeJson(output, cue, options.force);
     io.log(`wrote ${output} (${cue.cues.length} cues)`);
+    if (tracksForFile.some((track) => track.path.startsWith('../'))) {
+      io.warn('note: some audio is outside the cue file\'s folder; build will need it passed with --audio, or --trust-cue-paths');
+    }
     return;
   }
   // The cue file is not written for make; the paths in it are relative to the book's folder.
@@ -391,7 +423,10 @@ async function runBuild(options: CliOptions, io: Io): Promise<void> {
   const cueDir = dirname(cuesPath);
   const overrides = options.audio.length > 0 ? options.audio.map((path) => resolve(io.cwd, path)) : undefined;
   if (overrides && overrides.length !== cue.tracks.length) throw new CliError(`--audio was given ${overrides.length} times but the cue file has ${cue.tracks.length} tracks`);
-  await packageCue(cue, loaded, upgraded, options, io, cueDir, overrides);
+  const paths = overrides ?? (await cueTrackPaths(cue, cueDir, options.trustCuePaths));
+  // What goes into the book, said before it is read.
+  if (!options.quiet) for (const [i, path] of paths.entries()) io.log(`  audio ${i + 1}: ${path}`);
+  await packageCue(cue, loaded, upgraded, options, io, cueDir, paths);
 }
 
 function reportUpgrade(upgraded: UpgradedBook, options: CliOptions, io: Io): void {
