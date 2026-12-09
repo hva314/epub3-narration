@@ -58,6 +58,7 @@ interface Prepared {
 }
 
 const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 
 function dosTime(date: Date): number {
   const year = date.getFullYear() - 1980;
@@ -147,14 +148,18 @@ async function sourceCrc(entry: Prepared, source: ZipSource): Promise<number> {
  */
 export async function writeZip(entries: readonly ZipEntry[], sink: ZipSink, options: ZipOptions): Promise<number> {
   const dos = dosTime(options.mtime);
-  const maxBytes = Math.min(options.maxBytes ?? MAX_ZIP_BYTES, MAX_ZIP_BYTES);
+  const limit = options.maxBytes ?? MAX_ZIP_BYTES;
+  if (!(limit >= 0)) throw new RangeError(`maxBytes must be a byte count, not ${limit}`);
+  const maxBytes = Math.min(limit, MAX_ZIP_BYTES);
   if (entries.length > MAX_ENTRIES) throw new ZipLimitError(`a zip without ZIP64 holds at most ${MAX_ENTRIES} entries, not ${entries.length}`);
-  const seen = new Set<string>();
-  for (const entry of entries) {
-    if (seen.has(entry.name)) throw new Error(`two zip entries are named ${entry.name}`);
-    seen.add(entry.name);
-  }
   const prepared = entries.map(prepare);
+  // Compare names as written: lone surrogates in different strings encode to the same bytes.
+  const seen = new Set<string>();
+  for (const entry of prepared) {
+    const written = decoder.decode(entry.nameBytes);
+    if (seen.has(written)) throw new Error(`two zip entries are named ${written}`);
+    seen.add(written);
+  }
   let offset = 0;
   let centralSize = 0;
   for (const entry of prepared) {

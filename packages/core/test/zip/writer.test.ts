@@ -137,6 +137,10 @@ describe('writeZip', () => {
     await expect(writeZip(huge, async () => undefined, { mtime: MTIME })).rejects.toThrow(/without ZIP64/);
   });
 
+  it('refuses a size limit that is not a byte count', async () => {
+    for (const maxBytes of [Number.NaN, -1]) await expect(collect([{ name: 'a', data: strToU8('abc') }], { maxBytes })).rejects.toBeInstanceOf(RangeError);
+  });
+
   it('accepts an archive of exactly the limit', async () => {
     const { bytes } = await collect([{ name: 'a', data: strToU8('abc'), store: true }]);
     await expect(collect([{ name: 'a', data: strToU8('abc'), store: true }], { maxBytes: bytes.length })).resolves.toBeDefined();
@@ -156,6 +160,13 @@ describe('writeZip', () => {
         { name: 'a', data: strToU8('2') },
       ]),
     ).rejects.toThrow(/two zip entries are named a/);
+    // Two different lone surrogates both encode as U+FFFD: the same name in the zip.
+    await expect(
+      collect([
+        { name: 'x\uD800', data: strToU8('1') },
+        { name: 'x\uDC00', data: strToU8('2') },
+      ]),
+    ).rejects.toThrow(/two zip entries are named x\uFFFD/);
     await expect(writeZip([], async () => undefined, { mtime: new Date('1979-12-31T00:00:00') })).rejects.toBeInstanceOf(RangeError);
     await expect(writeZip([], async () => undefined, { mtime: new Date(Number.NaN) })).rejects.toBeInstanceOf(RangeError);
   });
