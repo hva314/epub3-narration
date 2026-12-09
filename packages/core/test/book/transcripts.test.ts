@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTranscript, TranscriptError } from '../src/transcripts.ts';
+import { parseTranscript, TranscriptError } from '../../src/book/transcripts.ts';
 
 describe('parseTranscript', () => {
   it('reads its own transcript JSON, including VAD atoms', () => {

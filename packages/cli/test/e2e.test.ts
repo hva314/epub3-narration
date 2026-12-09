@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { main as runInspector } from '../src/inspect.mjs';
 import { runCli } from '../src/main.ts';
 import type { ModelPaths } from '../src/asr/models.ts';
-import type { TranscriptFile } from '../src/transcripts.ts';
+import type { TranscriptFile } from '@epub3-narration/core/book';
 
 const MODIFIED = '2026-12-04T00:00:00Z';
 const dirs: string[] = [];

@@ -1,26 +1,13 @@
 import { buildEpub, sentenceParagraphs, type EpubSpec } from '@epub3-narration/test-epub';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { loadEpub } from '../src/epub.ts';
-import { upgradeEpub } from '../src/upgrade.ts';
+import { describe, expect, it } from 'vitest';
+import { readEpub } from '../../src/book/epub.ts';
+import { upgradeEpub } from '../../src/book/upgrade.ts';
 
 const MODIFIED = '2026-12-04T00:00:00Z';
-const temps: string[] = [];
 
-afterEach(async () => {
-  await Promise.all(temps.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
-});
-
-async function load(bytes: Uint8Array) {
-  const dir = await mkdtemp(join(tmpdir(), 'epub3-narration-upgrade-'));
-  temps.push(dir);
-  const path = join(dir, 'book.epub');
-  await writeFile(path, bytes);
-  return loadEpub(path);
-}
+// A copy: buildEpub's bytes are typed over any buffer, readEpub's over an ArrayBuffer.
+const load = (bytes: Uint8Array) => readEpub(new Uint8Array(bytes), 'book.epub');
 
 const plain = (opts: Omit<Partial<EpubSpec>, 'chapters'> = {}) =>
   buildEpub({

@@ -3,7 +3,7 @@
 // XHTML. EPUB 3 books are left alone unless a document needs repair. The result is the source
 // the shared read-along builder reads, plus the replacements/additions/removals the packaging
 // step must apply around the generated overlay files.
-import { relativeHref, prepareXhtml, serializeXhtml, type ReadAlongBuildSection, type ReadAlongBuildSource } from '@epub3-narration/core';
+import { relativeHref, prepareXhtml, serializeXhtml, type ReadAlongBuildSection, type ReadAlongBuildSource } from '../index.ts';
 import type { LoadedEpub, OpfItem, OpfPackage } from './epub.ts';
 import { resolveEntry } from './epub.ts';
 import { decodeText, escapeXml, isUtf8Text, parseContent, parseXml } from './xml.ts';

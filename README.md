@@ -268,8 +268,9 @@ pnpm readme-assets     # rebuild the pictures in docs/img from the sample (needs
                        # Playwright's Chromium: pnpm exec playwright install chromium)
 ```
 
-`packages/core` holds the aligner and the EPUB 3 builder. It uses no Node APIs, so the same code
-can run in a browser. `packages/cli` is the command-line tool around it.
+`packages/core` holds everything that needs no Node APIs, so the same code can run in a browser:
+reading and upgrading the EPUB, the aligner, the EPUB 3 builder and the streaming zip writer.
+`packages/cli` is the command-line tool around it: files, ffmpeg and speech recognition.
 
 The sample (`scripts/sample.sh`) is *A Christmas Carol* by Charles Dickens, the
 [Project Gutenberg](https://www.gutenberg.org/ebooks/46) EPUB, with the

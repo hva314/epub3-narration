@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WavError, WavParser, type WavFormat } from '../src/asr/wav.ts';
+import { WavError, WavParser, type WavFormat } from '../../src/asr/wav.ts';
 
 function bytesParts(parts: Array<[string, Uint8Array]>): Uint8Array {
   const length = parts.reduce((sum, [, data]) => sum + data.length, 0);

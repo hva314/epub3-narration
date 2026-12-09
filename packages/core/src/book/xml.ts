@@ -1,32 +1,28 @@
-// XML and text helpers for the CLI: jsdom parsing, the DOM globals the shared read-along
-// package expects, and decoding EPUB text by its BOM or XML declaration.
-
-import { JSDOM } from 'jsdom';
+// XML and text helpers: parsing with the DOMParser the platform provides (a browser's, or
+// jsdom's in Node), and decoding EPUB text by its BOM or XML declaration.
 
 export const XHTML_NS = 'http://www.w3.org/1999/xhtml';
 
-/** Installs the DOM constructors the shared package calls at runtime. */
-export function installDomGlobals(): void {
-  if (typeof globalThis.DOMParser === 'function' && typeof globalThis.XMLSerializer === 'function') return;
-  const window = new JSDOM('').window;
-  globalThis.DOMParser = window.DOMParser;
-  globalThis.XMLSerializer = window.XMLSerializer;
-}
-
-/** Parses XML (or XHTML); throws when it is not well-formed. */
-export function parseXml(text: string, contentType = 'application/xml'): Document {
-  return new JSDOM(text, { contentType }).window.document;
+/**
+ * Parses XML (or XHTML); throws when it is not well-formed. DOMParser does not throw: browsers
+ * and jsdom return a document holding a <parsererror> element instead, so that is the test.
+ */
+export function parseXml(text: string, contentType: DOMParserSupportedType = 'application/xml'): Document {
+  const doc = new DOMParser().parseFromString(text, contentType);
+  const error = doc.getElementsByTagNameNS('*', 'parsererror')[0];
+  if (error) throw new Error(`not well-formed XML: ${(error.textContent ?? '').trim().split('\n')[0] ?? ''}`.trim());
+  return doc;
 }
 
 /** Parses a content document as XML, falling back to HTML as foliate does for malformed XHTML. */
 export function parseContent(text: string): { doc: Document; html: boolean } {
   try {
     const doc = parseXml(text, 'application/xhtml+xml');
-    if (!doc.querySelector('parsererror') && doc.documentElement?.namespaceURI) return { doc, html: false };
+    if (doc.documentElement?.namespaceURI) return { doc, html: false };
   } catch {
     // fall through: the source is HTML or has entities XML does not know
   }
-  return { doc: parseXml(text, 'text/html'), html: true };
+  return { doc: new DOMParser().parseFromString(text, 'text/html'), html: true };
 }
 
 const XML_ENCODING = /^\s*<\?xml\s[^>]*?\bencoding\s*=\s*(["'])([^"']+)\1/;
