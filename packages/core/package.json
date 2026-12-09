@@ -11,8 +11,10 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p ."
   },
-  "devDependencies": {
-    "@epub3-narration/test-epub": "workspace:*",
+  "dependencies": {
     "fflate": "0.8.3"
+  },
+  "devDependencies": {
+    "@epub3-narration/test-epub": "workspace:*"
   }
 }

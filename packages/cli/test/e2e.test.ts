@@ -1,5 +1,5 @@
 import { buildEpub } from '@epub3-narration/test-epub';
-import { mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, symlink, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
@@ -266,6 +266,20 @@ describe('epub3-narration end to end', () => {
     expect(trusted.code).toBe(0);
     expect(trusted.logs.join('\n')).toContain('audio 2: ');
     expect(trusted.logs.join('\n')).toContain('linked.m4a');
+  });
+
+  it('refuses a book of 4 GiB or more before writing it, and says what to do', async () => {
+    const { dir, book, tx, audio } = await fixture();
+    const cues = join(dir, 'book.cues.json');
+    expect((await run(['align', book, '--audio', audio, '--transcript', tx, '--lang', 'en', '-o', cues], dir)).code).toBe(0);
+    // A sparse file: 4 GiB long on paper, a few blocks on disk.
+    await truncate(audio, 4 * 1024 ** 3);
+    const out = join(dir, 'out.epub');
+    const refused = await run(['build', book, '--cues', cues, '--modified', MODIFIED, '-o', out], dir);
+    expect(refused.code).toBe(1);
+    expect(refused.warnings.join('\n')).toMatch(/the book is too large: .*without ZIP64.*lower bit rate, or split the book/);
+    await expect(stat(out)).rejects.toThrow();
+    await expect(stat(`${out}.part`)).rejects.toThrow();
   });
 
   it('refuses a fixed-layout book and a missing transcript with --no-asr', async () => {

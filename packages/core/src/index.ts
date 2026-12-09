@@ -4,4 +4,5 @@
 export * from './align/index.ts';
 export * from './epub/index.ts';
 export * from './limits.ts';
+export * from './zip/index.ts';
 export { systemClock, type Clock } from './clock.ts';
