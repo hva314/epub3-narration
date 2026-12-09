@@ -62,6 +62,44 @@ describe('parseContent', () => {
     expect(bad.html).toBe(true);
     expect(bad.doc.body.textContent).toBe('Hi there.');
   });
+
+  const XHTML11 = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">';
+  const page = (body: string, doctype = XHTML11) =>
+    `<?xml version="1.0" encoding="utf-8"?>\n${doctype}\n<html xmlns="http://www.w3.org/1999/xhtml"><head><title>T</title></head><body>${body}</body></html>`;
+
+  it("reads a chapter that uses its XHTML DTD's entities as XML, as browsers do, keeping the doctype it cited", () => {
+    const { doc, html } = parseContent(page('<p title="a&nbsp;b"><a id="x"/>Best&nbsp;of times&mdash;she didn&rsquo;t &lang;know&rang;.</p><p>Next.</p>'));
+    expect(html).toBe(false);
+    const [first, second] = Array.from(doc.getElementsByTagName('p'));
+    expect(first!.firstElementChild!.childNodes.length).toBe(0); // <a id="x"/> stays empty
+    expect(first!.textContent).toBe('Best\u00a0of times\u2014she didn\u2019t \u27e8know\u27e9.');
+    expect(first!.getAttribute('title')).toBe('a\u00a0b');
+    expect(second!.textContent).toBe('Next.');
+    expect(doc.querySelectorAll('[id="x"]').length).toBe(1);
+    expect([doc.doctype?.name, doc.doctype?.publicId, doc.doctype?.systemId]).toEqual(['html', '-//W3C//DTD XHTML 1.1//EN', 'http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd']);
+  });
+
+  it('leaves comments, CDATA and escaped ampersands as they are', () => {
+    const { doc, html } = parseContent(page('<p>&amp;nbsp; <!-- &nbsp; --><![CDATA[&mdash;]]></p>', '<!DOCTYPE html>'));
+    expect(html).toBe(false);
+    const p = doc.getElementsByTagName('p')[0]!;
+    expect(Array.from(p.childNodes, (n) => n.nodeValue)).toEqual(['&nbsp; ', ' &nbsp; ', '&mdash;']);
+  });
+
+  it("reads a name XHTML does not define as HTML in every engine, and keeps the book's own entity declarations", () => {
+    expect(parseContent(page('<p>Done &check;</p>')).html).toBe(true);
+    const own = parseContent(page('<p>&me;&nbsp;too</p>', `${XHTML11.slice(0, -1)} [ <!ENTITY me "Me"> ]>`));
+    expect(own.html).toBe(false);
+    expect(own.doc.getElementsByTagName('p')[0]!.textContent).toBe('Me\u00a0too');
+    expect(own.doc.doctype?.publicId).toBe('-//W3C//DTD XHTML 1.1//EN');
+  });
+
+  it('finds the end of a doctype past quoted strings and an internal subset', () => {
+    const { doc, html } = parseContent(page('<p>A&nbsp;b</p>', '<!DOCTYPE html SYSTEM "a>b.dtd" [ <!-- don\'t ] > --> <!ATTLIST p x CDATA "]>"> ]>'));
+    expect(html).toBe(false);
+    expect(doc.doctype?.systemId).toBe('a>b.dtd');
+    expect(doc.getElementsByTagName('p')[0]!.textContent).toBe('A\u00a0b');
+  });
 });
 
 describe('readEpub', () => {
