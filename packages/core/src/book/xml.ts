@@ -60,7 +60,8 @@ const DOCTYPE_IDS = /^<!DOCTYPE\s+([^\s[>]+)(?:\s+(?:PUBLIC\s+(?:"([^"]*)"|'([^'
 
 /**
  * The extent of the declaration starting at `from` (`<!DOCTYPE`): where it ends, after its `>`,
- * and its internal subset (`[...]`, or ''), past quoted strings and comments.
+ * and its internal subset (`[...]`, or ''), past quoted strings, comments and processing
+ * instructions.
  */
 function doctypeExtent(text: string, from: number): { end: number; subset: string } | null {
   let open = -1;
@@ -75,6 +76,10 @@ function doctypeExtent(text: string, from: number): { end: number; subset: strin
       const close = text.indexOf('-->', i + 4);
       if (close < 0) return null;
       i = close + 2;
+    } else if (open >= 0 && !subset && text.startsWith('<?', i)) {
+      const close = text.indexOf('?>', i + 2);
+      if (close < 0) return null;
+      i = close + 1;
     } else if (c === '[' && open < 0) open = i;
     else if (c === ']' && open >= 0 && !subset) subset = text.slice(open, i + 1);
     else if (c === '>' && (open < 0 || subset)) return { end: i + 1, subset };
@@ -83,52 +88,99 @@ function doctypeExtent(text: string, from: number): { end: number; subset: strin
 }
 
 /** XML's own five references, which every parser knows. */
-const PREDEFINED = new Set(['amp', 'lt', 'gt', 'quot', 'apos']);
+const PREDEFINED: ReadonlyMap<string, string> = new Map([['amp', '&'], ['lt', '<'], ['gt', '>'], ['quot', '"'], ['apos', "'"]]);
 /** How deep entity references may nest, and how many characters they may add to one document. */
 const MAX_ENTITY_DEPTH = 16;
 const MAX_ENTITY_CHARS = 1 << 20;
 
 const ENTITY_DECLARATION =
   /<!ENTITY\s+(%\s+)?([^\s"'>%;]+)\s+(?:"([^"]*)"|'([^']*)'|(?:SYSTEM|PUBLIC)(?:\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))*)\s*>/g;
+/** A reference: numeric, or by a name (any characters a name may hold; only known names are acted on). */
+const REFERENCE = /^&(?:#(x[0-9a-fA-F]+|[0-9]+)|([^\s&;<>"'#][^\s&;<>"']*));/;
+
+/** A file this tool will not read, so that it is left as it is. */
+class UnreadableDtd extends Error {}
 
 /**
  * The general entities an internal subset declares: an internal one by its replacement text
  * (character references in it expanded, as XML does when it reads the declaration), an external
- * one as nothing, since no engine here may fetch it (Chromium reads such a file that way; Firefox
- * and jsdom refused it). The first declaration of a name binds. Parameter entities, and every
- * other declaration, are dropped.
+ * one as nothing, since no engine here may fetch it. The first declaration of a name binds.
+ * Parameter entities, and every other declaration, comment and processing instruction, are
+ * dropped.
  */
 function declaredEntities(subset: string): Map<string, string> {
   const declared = new Map<string, string>();
-  for (const m of subset.replace(/<!--[\s\S]*?-->/g, '').matchAll(ENTITY_DECLARATION)) {
+  for (const m of subset.replace(/<!--[\s\S]*?-->|<\?[\s\S]*?\?>/g, '').matchAll(ENTITY_DECLARATION)) {
     const name = m[2]!;
     if (m[1] || declared.has(name)) continue;
-    const literal = m[3] ?? m[4];
-    const text = (literal ?? '').replace(/&#(x[0-9a-fA-F]+|[0-9]+);/g, (_, n: string) => String.fromCodePoint(n.startsWith('x') ? parseInt(n.slice(1), 16) : parseInt(n, 10)));
-    declared.set(name, text);
+    const literal = m[3] ?? m[4] ?? '';
+    declared.set(name, literal.replace(/&#(x[0-9a-fA-F]+|[0-9]+);/g, (_, n: string) => codePoint(n)));
   }
   return declared;
 }
 
+function codePoint(n: string): string {
+  const value = n.startsWith('x') ? parseInt(n.slice(1), 16) : parseInt(n, 10);
+  if (!(value > 0 && value <= 0x10ffff) || (value >= 0xd800 && value <= 0xdfff)) throw new UnreadableDtd(`it refers to character ${n}, which XML does not allow`);
+  return String.fromCodePoint(value);
+}
+
 interface Entities {
-  declared: Map<string, string>;
+  declared: ReadonlyMap<string, string>;
   /** Characters entity references may still add. */
   budget: number;
 }
 
 /**
+ * The characters an entity stands for, its references resolved. Only character data: an entity
+ * whose replacement text holds markup (`<`) is refused, not expanded, so no entity can make an
+ * element or an attribute (XML would parse such markup; jsdom does not, so engines would differ).
+ */
+function characters(name: string, entities: Entities, depth: number): string {
+  const replacement = entities.declared.get(name)!;
+  if (depth >= MAX_ENTITY_DEPTH) throw new UnreadableDtd(`its entity ${name} nests too deeply`);
+  if (replacement.includes('<')) throw new UnreadableDtd(`its entity ${name} holds markup, which this tool does not expand`);
+  let out = '';
+  let at = 0;
+  for (let amp = replacement.indexOf('&'); amp >= 0; amp = replacement.indexOf('&', at)) {
+    out += replacement.slice(at, amp);
+    const ref = REFERENCE.exec(replacement.slice(amp, amp + 256));
+    if (!ref) throw new UnreadableDtd(`its entity ${name} holds a bare &`);
+    const inner = ref[2];
+    if (ref[1]) out += codePoint(ref[1]);
+    else if (PREDEFINED.has(inner!)) out += PREDEFINED.get(inner!)!;
+    else if (entities.declared.has(inner!)) out += characters(inner!, entities, depth + 1);
+    else if (XHTML_ENTITIES.has(inner!)) out += codePoint(XHTML_ENTITIES.get(inner!)!.slice(2, -1));
+    else throw new UnreadableDtd(`its entity ${name} refers to ${inner}, which is not declared`);
+    at = amp + ref[0].length;
+  }
+  out += replacement.slice(at);
+  entities.budget -= out.length;
+  if (entities.budget < 0) throw new UnreadableDtd('its entities expand too far');
+  return out;
+}
+
+/** Characters as numeric references: data wherever a reference may stand, ill-formed anywhere else. */
+const asReferences = (chars: string): string => Array.from(chars, (c) => `&#x${c.codePointAt(0)!.toString(16)};`).join('');
+
+/**
  * The text an XML parser should see, the same in every engine: no DTD left for an engine to read
  * its own way. Browsers resolve the XHTML names for a file that cites an XHTML DTD and jsdom
  * resolves none (Node read such a chapter as HTML, where `<a id="x"/>` opens an element that
- * swallows the paragraph), and engines disagree about entities they cannot load. So core
- * resolves references itself: an entity the book's internal subset declares by its replacement
- * text, an XHTML name by a numeric reference, and the document type keeps only its name.
- * Comments, CDATA and processing instructions are copied as they are. Throws when entities nest
- * too deeply or expand too far (an "entity expansion" bomb), so the file is read as HTML.
+ * swallows the paragraph), and engines disagree about the entities an internal subset declares.
+ * So core resolves references itself, as numeric character references: an XHTML name by its
+ * character, an entity the internal subset declares by the characters it stands for (an
+ * external one by none), and the document type keeps only its name. A reference written as a
+ * character reference cannot make markup, so an entity can no more close an attribute value or
+ * name an element here than in XML. Comments, CDATA and processing instructions are copied as
+ * they are. Throws UnreadableDtd when an entity holds markup, nests too deeply or expands too
+ * far, or when a declaration with an internal subset cannot be delimited.
  */
-function forXmlParser(text: string, entities: Entities = { declared: new Map(), budget: MAX_ENTITY_CHARS }, depth = 0): { text: string; doctype: Doctype | null } {
+function forXmlParser(text: string): { text: string; doctype: Doctype | null; subset: boolean } {
   let out = '';
   let doctype: Doctype | null = null;
+  let subset = false;
+  const entities: Entities = { declared: new Map(), budget: MAX_ENTITY_CHARS };
   let copied = 0;
   let i = 0;
   const skipTo = (close: string, from: number): number => {
@@ -141,40 +193,47 @@ function forXmlParser(text: string, entities: Entities = { declared: new Map(), 
     if (lt < 0 && amp < 0) break;
     if (amp >= 0 && (lt < 0 || amp < lt)) {
       i = amp + 1;
-      const ref = /^&([A-Za-z_][\w.-]*);/.exec(text.slice(amp, amp + 80));
-      if (!ref || PREDEFINED.has(ref[1]!)) continue;
-      const name = ref[1]!;
+      const ref = REFERENCE.exec(text.slice(amp, amp + 256));
+      const name = ref?.[2];
+      if (!name || PREDEFINED.has(name)) continue;
       let replacement: string | undefined;
-      const declared = entities.declared.get(name);
-      if (declared !== undefined) {
-        if (depth >= MAX_ENTITY_DEPTH) throw new Error(`the entity ${name} nests too deeply`);
-        replacement = forXmlParser(declared, entities, depth + 1).text;
-        entities.budget -= replacement.length;
-        if (entities.budget < 0) throw new Error('entities expand too far');
-      } else replacement = XHTML_ENTITIES.get(name);
+      if (entities.declared.has(name)) replacement = asReferences(characters(name, entities, 0));
+      else replacement = XHTML_ENTITIES.get(name);
       if (replacement === undefined) continue;
       out += text.slice(copied, amp) + replacement;
       copied = i = amp + ref[0].length;
     } else if (text.startsWith('<!--', lt)) i = skipTo('-->', lt + 4);
     else if (text.startsWith('<![CDATA[', lt)) i = skipTo(']]>', lt + 9);
     else if (text.startsWith('<?', lt)) i = skipTo('?>', lt + 2);
-    else if (depth === 0 && !doctype && text.startsWith('<!DOCTYPE', lt)) {
+    else if (!doctype && text.startsWith('<!DOCTYPE', lt)) {
       const extent = doctypeExtent(text, lt);
       const ids = extent && DOCTYPE_IDS.exec(text.slice(lt, extent.end));
-      if (!extent || !ids) break;
+      if (!extent || !ids) {
+        // Left to the parser as it is; but not one that may have an internal subset, which the
+        // HTML fallback would read as part of the page.
+        if (text.includes('[', lt)) throw new UnreadableDtd('its document type declaration cannot be read');
+        break;
+      }
       doctype = { name: ids[1]!, publicId: ids[2] ?? ids[3] ?? '', systemId: ids[4] ?? ids[5] ?? ids[6] ?? ids[7] ?? '' };
+      subset = extent.subset !== '';
       entities.declared = declaredEntities(extent.subset);
       out += `${text.slice(copied, lt)}<!DOCTYPE ${doctype.name}>`;
       copied = i = extent.end;
     } else i = lt + 1;
   }
-  return { text: out + text.slice(copied), doctype };
+  return { text: out + text.slice(copied), doctype, subset };
 }
 
 /** Parses a content document as XML, falling back to HTML as foliate does for malformed XHTML. */
 export function parseContent(text: string): { doc: Document; html: boolean } {
+  let prepared: ReturnType<typeof forXmlParser>;
   try {
-    const prepared = forXmlParser(text);
+    prepared = forXmlParser(text);
+  } catch (error) {
+    if (error instanceof UnreadableDtd) throw new Error(`${error.message}, so it is left as it is`, { cause: error });
+    throw error;
+  }
+  try {
     const doc = parseXml(prepared.text, 'application/xhtml+xml');
     if (doc.documentElement?.namespaceURI) {
       // The document keeps the doctype it cited, for the checks that look at it.
@@ -187,6 +246,10 @@ export function parseContent(text: string): { doc: Document; html: boolean } {
   } catch {
     // fall through: the source is HTML or has entities XML does not know
   }
+  // Never for a file with an internal subset: the HTML parser ends the declaration at its first
+  // '>' and reads the rest of the subset as the page, where markup that XML reads as part of the
+  // DTD (in a processing instruction, say) would become elements.
+  if (prepared.subset) throw new Error('it has an internal DTD subset but is not well-formed XML, so it is left as it is');
   return { doc: new DOMParser().parseFromString(text, 'text/html'), html: true };
 }
 

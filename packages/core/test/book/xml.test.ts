@@ -94,37 +94,74 @@ describe('parseContent', () => {
     expect(own.doc.doctype?.publicId).toBe('-//W3C//DTD XHTML 1.1//EN');
   });
 
-  it("expands the internal subset's entities itself, and reads external ones as nothing, as Chromium does", () => {
+  it("resolves the internal subset's entities to text itself, and external ones to nothing", () => {
     const subset = `<!DOCTYPE html [
       <!ENTITY % remote SYSTEM "http://example.invalid/p.dtd"> %remote;
       <!ENTITY external SYSTEM "http://example.invalid/e.xml">
       <!ENTITY public PUBLIC "-//X//Y//EN" "http://example.invalid/f.xml">
-      <!ENTITY inner "<em>B&#38;#38;</em>">
+      <!ENTITY inner 'B&#38;#38;'>
       <!ENTITY outer "a &inner; c">
       <!ENTITY nbsp "N">
+      <!ENTITY é "e">
       <!ENTITY outer "ignored: the first declaration binds">
     ]>`;
-    const { doc, html } = parseContent(page('<p title="x&external;y">1&external;2&public;3 &outer; &nbsp;</p>', subset));
+    const { doc, html } = parseContent(page('<p title="x&external;y&outer;">1&external;2&public;3 &outer; &nbsp;&é;</p>', subset));
     expect(html).toBe(false);
     const p = doc.getElementsByTagName('p')[0]!;
-    expect(p.getAttribute('title')).toBe('xy');
-    expect(p.textContent).toBe('123 a B& c N');
-    expect(p.getElementsByTagName('em')[0]!.textContent).toBe('B&');
+    expect(p.getAttribute('title')).toBe('xya B& c');
+    expect(p.textContent).toBe('123 a B& c Ne');
   });
 
-  it("reads the XML specification's entity example as the specification says", () => {
-    const example = `<!DOCTYPE html [<!ENTITY example "<p>An ampersand (&#38;#38;) may be escaped numerically (&#38;#38;#38;) or with a general entity (&amp;amp;).</p>">]>`;
-    const { doc, html } = parseContent(page('&example;', example));
+  // Each of these is inert to an XML parser: a quote from an entity is data, a processing
+  // instruction in the DTD is part of the DTD. Read as HTML, or with entities spliced in as text,
+  // the <img> and its onerror would come alive in the book written from it.
+  const live = (doc: Document): string[] =>
+    Array.from(doc.getElementsByTagName('*')).flatMap((el) => [
+      ...(el.localName === 'img' ? ['img'] : []),
+      ...Array.from(el.attributes).filter((a) => a.name.toLowerCase().startsWith('on')).map((a) => a.name),
+    ]);
+
+  it('keeps a quote that comes from an entity inside its attribute value, as XML does', () => {
+    const { doc, html } = parseContent(page('<p title="&q; onerror=&q;alert(1)">Hello.</p>', `<!DOCTYPE html [<!ENTITY q '"'>]>`));
     expect(html).toBe(false);
-    expect(doc.getElementsByTagName('p')[0]!.textContent).toBe('An ampersand (&) may be escaped numerically (&#38;) or with a general entity (&amp;).');
+    expect(doc.getElementsByTagName('p')[0]!.getAttribute('title')).toBe('" onerror="alert(1)');
+    expect(live(doc)).toEqual([]);
   });
 
-  it('reads a file whose entities expand without end as HTML, without expanding them', () => {
+  it.each([
+    ['a ] in a processing instruction', `<!DOCTYPE html [ <?x ]> <img src="x.png" onerror="alert(1)"/> ?> ]>`, '<p>Hello.</p>'],
+    ['a name outside ASCII', `<!DOCTYPE html [<!ENTITY é "x"> <?x > <img src="z.png" onerror="alert(3)"/> ?> ]>`, '<p>Hello &é;.</p>'],
+    ['an entity in an attribute beside it', `<!DOCTYPE html [<!ENTITY q '"'> <?x ]> <img src="y.png" onerror="alert(2)"/> ?> ]>`, '<p title="&q;">Hello.</p>'],
+    ['a system identifier that looks like an element', `<!DOCTYPE html SYSTEM "<a>" [ <?x ]> <img src="x.png" onerror="alert(1)"/> ?> ]>`, '<p>Hello.</p>'],
+  ])('reads markup hidden in the DTD behind %s as part of the DTD', (_, doctype, body) => {
+    const { doc, html } = parseContent(page(body, doctype));
+    expect(html).toBe(false);
+    expect(live(doc)).toEqual([]);
+    expect(doc.body.textContent).toMatch(/^Hello/);
+  });
+
+  it.each([
+    ['names an element', '<!DOCTYPE html [<!ENTITY x "img">]>', '<&x; src="x.png" onerror="alert(1)"/>'],
+    ['names an attribute', '<!DOCTYPE html [<!ENTITY x "error">]>', '<img src="x.png" on&x;="alert(1)"/>'],
+    ['splits a tag with a space', '<!DOCTYPE html [<!ENTITY s " ">]>', '<img src="x.png"&s;onerror="alert(1)"/>'],
+    ['holds markup (the XML specification\'s own example)', `<!DOCTYPE html [<!ENTITY example "<p>An ampersand (&#38;#38;) may be escaped numerically (&#38;#38;#38;) or with a general entity (&amp;amp;).</p>">]>`, '&example;'],
+    ['holds an element', '<!DOCTYPE html [<!ENTITY c "<img src=\'x.png\' onerror=\'alert(1)\'/>">]>', '<p>&c;</p>'],
+  ])('leaves a file whose entity %s as it is, rather than read it as HTML', (_, doctype, body) => {
+    expect(() => parseContent(page(body, doctype))).toThrow(/left as it is/);
+  });
+
+  it('leaves a file whose internal subset cannot be delimited as it is', () => {
+    expect(() => parseContent(page('<p>Hello.</p>', '<!DOCTYPE html [ <!-- <img src="x.png" onerror="alert(1)"/> ]>'))).toThrow(/left as it is/);
+  });
+
+  it('leaves a file whose entities expand without end as it is, without expanding them', () => {
     const lol = Array.from({ length: 9 }, (_, k) => `<!ENTITY lol${k + 1} "${`&lol${k};`.repeat(10)}">`).join('');
-    const bomb = parseContent(page('<p>&lol9;</p>', `<!DOCTYPE html [<!ENTITY lol0 "lol">${lol}]>`));
-    expect(bomb.html).toBe(true);
-    expect(bomb.doc.body.textContent!.length).toBeLessThan(5000);
-    expect(parseContent(page('<p>&self;</p>', '<!DOCTYPE html [<!ENTITY self "x&self;">]>')).html).toBe(true);
+    expect(() => parseContent(page('<p>&lol9;</p>', `<!DOCTYPE html [<!ENTITY lol0 "lol">${lol}]>`))).toThrow(/expand too far/);
+    expect(() => parseContent(page('<p>&self;</p>', '<!DOCTYPE html [<!ENTITY self "x&self;">]>'))).toThrow(/nests too deeply/);
+  });
+
+  it('still reads a malformed file with no internal subset as HTML', () => {
+    expect(parseContent(page('<p>Hello &undeclared; there.</p>')).html).toBe(true);
   });
 
   it('finds the end of a doctype past quoted strings and an internal subset', () => {
