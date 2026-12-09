@@ -24,7 +24,7 @@ const BITRATES_KBPS: Record<'v1' | 'v2', readonly number[]> = {
 const RATES: Record<number, readonly number[]> = { 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] };
 
 /** Samples an MP3 decoder outputs before the first encoded sample (ffmpeg's 528 + 1). */
-export const DECODER_DELAY = 529;
+const DECODER_DELAY = 529;
 
 /** Which decoded samples are the audio, counted per channel from the first decoded sample. */
 export interface Gapless {
