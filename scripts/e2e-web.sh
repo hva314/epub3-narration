@@ -22,5 +22,8 @@ node "$ROOT/packages/cli/bin/epub3-narration.mjs" transcribe "$out/clip.mp3" --l
   --quiet -o "$out/clip.cli.json"
 
 pnpm --dir "$ROOT/packages/web" build
+status=0
 E2E_WEB_CLIP="$out/clip.mp3" E2E_WEB_REFERENCE="$out/clip.cli.json" E2E_WEB_OUT="$out" \
-  pnpm --dir "$ROOT" exec vitest run --config packages/web/vitest.e2e.config.ts
+  pnpm --dir "$ROOT" exec vitest run --config packages/web/vitest.e2e.config.ts || status=$?
+cat "$out/summary.txt" 2>/dev/null || true
+exit "$status"

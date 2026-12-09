@@ -1,7 +1,7 @@
 // The built site's speech engine in Chromium and Firefox: transcribe a clip and compare the
 // words with the CLI's transcript of the same clip, while recording every request the browser
 // makes. Run by scripts/e2e-web.sh, which prepares the clip, the reference and the build.
-import { readFile, stat, writeFile } from 'node:fs/promises';
+import { appendFile, readFile, stat, writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize, sep } from 'node:path';
@@ -148,9 +148,10 @@ describe.each(ENGINES)('the speech engine in %s', (name, engine) => {
       const expected = JSON.parse(await readFile(reference, 'utf8')) as Transcript;
       const score = agreement(words(expected), words(transcript));
       const times = timing(expected, transcript);
-      console.log(
+      await appendFile(
+        join(out, 'summary.txt'),
         `${name}: ${transcript.segments.length} passages (CLI ${expected.segments.length}), ${(score * 100).toFixed(1)}% of words shared, ` +
-          `${times.found}/${times.total} words timed, median start ${times.medianMs} ms from the CLI's, ${transcript.audioSec} s of audio (CLI ${expected.audioSec} s) in ${seconds.toFixed(1)} s`,
+          `${times.found}/${times.total} words timed, median start ${times.medianMs} ms from the CLI's, ${transcript.audioSec} s of audio (CLI ${expected.audioSec} s) in ${seconds.toFixed(1)} s\n`,
       );
       expect(score).toBeGreaterThanOrEqual(0.9);
       // The same length to the millisecond or two, and words starting when the CLI's do: both
