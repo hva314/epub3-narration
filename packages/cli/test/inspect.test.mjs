@@ -274,7 +274,7 @@ describe('resolveHref', () => {
 });
 
 describe('command line', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'readalong-inspect-'));
+  const dir = mkdtempSync(join(tmpdir(), 'epub3-narration-inspect-'));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
   const cli = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
 
