@@ -16,7 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const BASE = '/epub3-narration/';
 /** The CLI's check of a finished book (zip layout, stored audio, CRCs, overlay durations). */
 const INSPECT = join(import.meta.dirname, '..', '..', 'cli', 'src', 'inspect.mjs');
-const DIST = join(import.meta.dirname, '..', 'dist');
+const DIST = process.env['E2E_WEB_DIST'] ?? join(import.meta.dirname, '..', 'dist');
 const env = (name: string): string => {
   const value = process.env[name];
   if (!value) throw new Error(`${name} is not set: run this through scripts/e2e-web.sh`);
@@ -161,7 +161,7 @@ async function make(browser: Browser, inputs: { transcripts?: string }): Promise
   await page.setInputFiles('#book', book);
   await page.setInputFiles('#audio', clip);
   if (inputs.transcripts) await page.setInputFiles('#transcripts', inputs.transcripts);
-  await page.fill('#modified', modified);
+  await page.$eval('#modified', (input, value) => ((input as HTMLInputElement).value = value), modified);
   const started = performance.now();
   await page.click('#start');
   await page.waitForFunction(() => document.body.dataset['done'] || document.body.dataset['error'], undefined, { timeout: 240_000 });

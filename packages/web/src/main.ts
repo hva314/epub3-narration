@@ -1,5 +1,9 @@
 // B2b: a bare page that makes a read-along book, for the browser tests. The real interface
-// replaces it. Results also go into data attributes on <body>, where the tests read them.
+// replaces it, keeping the contract the browser tests rely on:
+//   inputs  #book, #audio (multiple, in order), #transcripts (multiple, optional), #modified
+//           (ISO 8601, optional; may be hidden), buttons #start and #stop, link #save;
+//   <body>  data-engine="ready" once the model is loaded, then data-done="true" with
+//           data-cue, data-transcripts and data-size, or data-error with the message.
 import { parseTranscript, type TranscriptFile, type TxSegment } from '@epub3-narration/core/book';
 import { BookError, isoSeconds, makeBook, outputName, type Listener } from './book.ts';
 import { randomId, systemNow } from './clock.ts';
@@ -67,7 +71,7 @@ start.addEventListener('click', async () => {
   stop.disabled = false;
   log.textContent = '';
   save.hidden = true;
-  for (const key of ['done', 'error', 'cue', 'transcripts', 'size']) document.body.removeAttribute(`data-${key}`);
+  for (const key of ['done', 'error', 'cue', 'transcripts', 'size', 'engine']) document.body.removeAttribute(`data-${key}`);
   if (previous) {
     URL.revokeObjectURL(previous.url);
     await previous.staged.discard();
@@ -91,6 +95,8 @@ start.addEventListener('click', async () => {
       listener: async () => {
         const listening = listener();
         await engine!.load(base, MODEL);
+        // From here on the page needs nothing more from the network (the privacy test checks it).
+        data['engine'] = 'ready';
         return listening;
       },
       sink: (chunk) => opened.write(chunk),
