@@ -1,0 +1,13 @@
+{
+  "name": "@epub3-narration/test-epub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Builds small synthetic EPUBs and tone WAVs for the tests. Nothing here ships.",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": { "fflate": "0.8.3" }
+}

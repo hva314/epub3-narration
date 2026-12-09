@@ -1,0 +1,161 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * *' # nightly: mutation testing
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Every action is pinned to a full commit SHA (tag in the comment).
+#
+# Where jobs run: the repository variable CI_RUNS_ON, as JSON, e.g.
+#   gh variable set CI_RUNS_ON --body '["self-hosted","focus-reader"]'
+# Without it, jobs run on GitHub's ubuntu-latest. On a self-hosted runner the
+# GitHub caches are skipped (the machine keeps its own pnpm store and Gradle
+# cache) and Playwright does not apt-get system packages.
+#
+# Node is set up before pnpm because pnpm/action-setup installs pnpm with npm,
+# and a self-hosted runner may have no Node of its own. pnpm goes into
+# runner.temp, not the default ~/setup-pnpm: runners that share a $HOME
+# would otherwise replace it under each other's running jobs.
+jobs:
+  static:
+    name: Typecheck, lint, repo checks
+    if: github.event_name != 'schedule'
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm check
+
+  unit:
+    name: Unit tests with coverage
+    if: github.event_name != 'schedule'
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm coverage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  reader-web:
+    name: Reading page in Chromium (Playwright)
+    if: github.event_name != 'schedule'
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} chromium
+      # builds the page (and the test-only variants), checks its CSP hashes, runs the suite
+      - run: pnpm test:reader
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-results
+          path: packages/reader-web/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  mutation:
+    name: Mutation testing (nightly)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    # About 20 min before the audiobook aligner and read-along mapping landed; past 60 min since.
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm mutate
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  android-build:
+    name: Android debug build
+    if: github.event_name != 'schedule'
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: runner.environment == 'github-hosted'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/app.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - name: Build the reading page (compiled into the app)
+        run: pnpm --filter @focus/reader-web build
+      - name: Generate the native project
+        working-directory: apps/mobile
+        run: pnpm exec expo prebuild -p android --no-install
+      # Proves the app builds; the APK is not uploaded (each one is ~75 MB against the
+      # account's artifact storage). Build one locally: see README "Release build".
+      - name: Build the debug APK and run the native unit tests
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleDebug :read-aloud:testDebugUnitTest :page-keys:testDebugUnitTest :narration:testDebugUnitTest :book-files:testDebugUnitTest --no-daemon

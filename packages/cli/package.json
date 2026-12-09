@@ -1,0 +1,29 @@
+{
+  "name": "epub3-narration",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turn an EPUB and its audiobook into an EPUB 3 with Media Overlays (read-along narration).",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "epub3-narration": "./bin/epub3-narration.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "fflate": "0.8.3",
+    "jsdom": "31.0.1",
+    "sherpa-onnx-node": "2.0.3"
+  },
+  "devDependencies": {
+    "@epub3-narration/core": "workspace:*",
+    "@epub3-narration/test-epub": "workspace:*",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
+  }
+}
