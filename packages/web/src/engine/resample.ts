@@ -116,8 +116,11 @@ export class Resampler {
   end(): Float32Array {
     this.#ended = true;
     if (!this.#filter || this.#received === 0) return new Float32Array(0);
-    // ffmpeg mirrors the end too, by half a filter: the last output is centred on the last input.
-    return this.#run(this.#received - 1 + ((Math.min(this.#received, this.#filter.taps) + 1) >> 1));
+    // ffmpeg mirrors the end too (resample_flush), by half of what it still holds: the input from
+    // the next output's window on (not the mirrored start), at most a filter's worth.
+    const { step, phases, taps, centre } = this.#filter;
+    const held = this.#received - Math.max(Math.floor((this.#produced * step) / phases) - centre, 0);
+    return this.#run(this.#received - 1 + ((Math.min(held, taps) + 1) >> 1));
   }
 
   #append(samples: Float32Array): void {

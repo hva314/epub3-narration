@@ -76,11 +76,11 @@ describe('the resampler', () => {
     expect(worst).toBeLessThan(0.002);
   });
 
-  it('gives as many samples as the audio lasts, and the same samples however it is chunked', () => {
+  it('gives as many samples as the audio lasts, to within one, and the same samples however it is chunked', () => {
     const samples = tone(300, 44_100, 5000).map((x, i) => x + 0.1 * Math.sin(i / 3));
     for (const rate of [22_050, 44_100, 48_000, 8000]) {
       const whole = resampleInPieces(samples, rate, []);
-      expect(whole.length).toBe(Math.ceil((samples.length * 16_000) / rate));
+      expect(Math.abs(whole.length - (samples.length * 16_000) / rate)).toBeLessThan(1);
       fc.assert(
         fc.property(fc.array(fc.integer({ min: 0, max: 900 }), { maxLength: 10 }), (pieces) => {
           expect(resampleInPieces(samples, rate, pieces)).toEqual(whole);
@@ -88,6 +88,33 @@ describe('the resampler', () => {
         { numRuns: 40 },
       );
     }
+  });
+
+  // ffmpeg 8.0.1's counts: ffmpeg -f f32le -ar <rate> -ac 1 -i - -ac 1 -ar 16000 -f s16le -.
+  // The count depends only on the rate and the length. At the end ffmpeg mirrors half of the input
+  // it still holds, not half a filter: before that, 44.1 and 48 kHz audio could end one sample long.
+  it.each([
+    [44100, 609928, 221289],
+    [44100, 467824, 169732],
+    [44100, 13230080, 4800029],
+    [44100, 100000, 36281],
+    [48000, 149881, 49960],
+    [48000, 42511, 14170],
+    [48000, 302149, 100716],
+    [48000, 96000, 32000],
+    [22050, 1000003, 725626],
+    [22050, 777777, 564374],
+    [24000, 500001, 333334],
+    [32000, 333333, 166667],
+    [11025, 123457, 179167],
+    [8000, 99999, 199998],
+  ])('ends %d Hz audio of %d samples where ffmpeg does, after %d samples', (rate, length, expected) => {
+    const resampler = new Resampler();
+    const frame = new Float32Array(1152);
+    let produced = 0;
+    for (let at = 0; at < length; at += frame.length) produced += resampler.push(frame.subarray(0, Math.min(frame.length, length - at)), rate).length;
+    produced += resampler.end().length;
+    expect(produced).toBe(expected);
   });
 
   it('refuses a stream whose sample rate changes, and audio after the end', () => {
