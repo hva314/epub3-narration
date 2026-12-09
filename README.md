@@ -39,8 +39,8 @@ flowchart LR
 
 Speech recognition gives words with times. The aligner finds where those words fall in the
 book's text, so audio that is not in the book (an intro, closing credits) is passed over, a
-skipped chapter or an abridged reading keeps the timing of the rest, and numbers printed as
-digits still match the words the narrator says. Each matched sentence gets the time span the
+chapter or passage the narrator skips does not throw off the timing of the rest, and numbers
+printed as digits still match the words the narrator says. Each matched sentence gets the time span the
 narrator spends on it.
 
 ### What it writes into the book
@@ -53,7 +53,9 @@ narrator spends on it.
 <sub>One sentence from the sample book above, with its real values; only the chapter's file name
 is shortened.</sub>
 
-- Each narrated sentence is wrapped in a `<span>` with an id. Nothing else in the text changes.
+- Each narrated sentence is wrapped in a `<span>` with an id, and each narrated chapter links a
+  small stylesheet (`readalong/readalong.css`) that colours the sentence being read. The words
+  themselves do not change.
 - Each chapter with narration gets a SMIL file: one `<par>` per sentence, pointing at the
   sentence and at the clip of the audio that reads it.
 - The audio goes into the book as it is, not re-encoded, and stored without compression so
@@ -78,7 +80,7 @@ git clone https://github.com/hva314/epub3-narration.git
 cd epub3-narration
 pnpm install
 pnpm build
-alias epub3-narration="node $PWD/packages/cli/bin/epub3-narration.mjs"
+alias epub3-narration="node '$PWD/packages/cli/bin/epub3-narration.mjs'"
 epub3-narration --help
 ```
 
