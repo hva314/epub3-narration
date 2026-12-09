@@ -93,30 +93,99 @@ const PREDEFINED: ReadonlyMap<string, string> = new Map([['amp', '&'], ['lt', '<
 const MAX_ENTITY_DEPTH = 16;
 const MAX_ENTITY_CHARS = 1 << 20;
 
-const ENTITY_DECLARATION =
-  /<!ENTITY\s+(%\s+)?([^\s"'>%;]+)\s+(?:"([^"]*)"|'([^']*)'|(?:SYSTEM|PUBLIC)(?:\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))*)\s*>/g;
 /** A reference: numeric, or by a name (any characters a name may hold; only known names are acted on). */
 const REFERENCE = /^&(?:#(x[0-9a-fA-F]+|[0-9]+)|([^\s&;<>"'#][^\s&;<>"']*));/;
+/** Every & in an entity value starts a reference, and no % appears (XML forbids both). */
+const BAD_VALUE = /%|&(?!#x[0-9a-fA-F]+;|#[0-9]+;|[^\s&;<>"'#%][^\s&;<>"'%]*;)/;
 
 /** A file this tool will not read, so that it is left as it is. */
 class UnreadableDtd extends Error {}
 
 /**
- * The general entities an internal subset declares: an internal one by its replacement text
- * (character references in it expanded, as XML does when it reads the declaration), an external
- * one as nothing, since no engine here may fetch it. The first declaration of a name binds.
- * Parameter entities, and every other declaration, comment and processing instruction, are
- * dropped.
+ * The general entities an internal subset (`[...]`) declares, read declaration by declaration
+ * as XML reads them: an internal one by its replacement text (character references in it
+ * expanded, as XML does when it reads the declaration), an external one as nothing, since no
+ * engine here may fetch it. The first declaration of a name binds. Comments, processing
+ * instructions and parameter entity declarations are passed over. Anything else (a parameter
+ * entity reference, which may stand for declarations no engine here reads, or an element,
+ * attribute-list or notation declaration) throws UnreadableDtd, as does a declaration that is
+ * not well-formed: a subset this tool reads at all, it reads as an XML parser would.
  */
 function declaredEntities(subset: string): Map<string, string> {
   const declared = new Map<string, string>();
-  for (const m of subset.replace(/<!--[\s\S]*?-->|<\?[\s\S]*?\?>/g, '').matchAll(ENTITY_DECLARATION)) {
-    const name = m[2]!;
-    if (m[1] || declared.has(name)) continue;
-    const literal = m[3] ?? m[4] ?? '';
-    declared.set(name, literal.replace(/&#(x[0-9a-fA-F]+|[0-9]+);/g, (_, n: string) => codePoint(n)));
+  const text = subset.slice(1, -1);
+  let i = 0;
+  const fail = (what: string): never => {
+    throw new UnreadableDtd(`its internal DTD subset ${what}`);
+  };
+  const space = (required: boolean): void => {
+    const from = i;
+    while (i < text.length && ' \t\r\n'.includes(text[i]!)) i++;
+    if (required && i === from) fail('has a declaration that is not well-formed');
+  };
+  const literal = (): string => {
+    const quote = text[i];
+    if (quote !== '"' && quote !== "'") return fail('has a declaration that is not well-formed');
+    const close = text.indexOf(quote, i + 1);
+    if (close < 0) fail('has a quoted value that is never closed');
+    const value = text.slice(i + 1, close);
+    i = close + 1;
+    return value;
+  };
+  const name = (): string => {
+    const match = /^[^\s"'<>%&;[\]]+/.exec(text.slice(i, i + 256));
+    if (!match) return fail('has a declaration without a name');
+    i += match[0].length;
+    return match[0];
+  };
+  const skipPast = (close: string, what: string): void => {
+    const end = text.indexOf(close, i);
+    if (end < 0) fail(`has a ${what} that is never closed`);
+    i = end + close.length;
+  };
+  for (;;) {
+    space(false);
+    if (i >= text.length) return declared;
+    if (text.startsWith('<!--', i)) skipPast('-->', 'comment');
+    else if (text.startsWith('<?', i)) skipPast('?>', 'processing instruction');
+    else if (text.startsWith('<!ENTITY', i)) {
+      i += 8;
+      space(true);
+      const parameter = text[i] === '%';
+      if (parameter) {
+        i++;
+        space(true);
+      }
+      const entity = name();
+      space(true);
+      let value = '';
+      if (text[i] === '"' || text[i] === "'") {
+        value = literal();
+        if (BAD_VALUE.test(value)) fail(`declares ${entity} with a value that is not well-formed`);
+      } else if (text.startsWith('SYSTEM', i) || text.startsWith('PUBLIC', i)) {
+        const isPublic = text.startsWith('PUBLIC', i);
+        i += 6;
+        space(true);
+        literal();
+        if (isPublic) {
+          space(true);
+          literal();
+        }
+        const before = i;
+        space(false);
+        if (!parameter && text.startsWith('NDATA', i) && i > before) {
+          i += 5;
+          space(true);
+          name();
+        }
+      } else fail(`declares ${entity} in a way that is not well-formed`);
+      space(false);
+      if (text[i] !== '>') fail(`declares ${entity} in a way that is not well-formed`);
+      i++;
+      if (!parameter && !declared.has(entity)) declared.set(entity, value.replace(/&#(x[0-9a-fA-F]+|[0-9]+);/g, (_, n: string) => codePoint(n)));
+    } else if (text[i] === '%') fail('refers to a parameter entity, which may declare what this tool does not read');
+    else fail(`has a declaration this tool does not read (${text.slice(i, i + 12).replace(/\s+/g, ' ')}…)`);
   }
-  return declared;
 }
 
 function codePoint(n: string): string {
@@ -224,14 +293,21 @@ function forXmlParser(text: string): { text: string; doctype: Doctype | null; su
   return { text: out + text.slice(copied), doctype, subset };
 }
 
-/** Parses a content document as XML, falling back to HTML as foliate does for malformed XHTML. */
-export function parseContent(text: string): { doc: Document; html: boolean } {
+/**
+ * Parses a content document as XML, falling back to HTML as foliate does for malformed XHTML.
+ * A chapter the book declares as HTML (`declaredHtml`, its manifest's text/html) falls back to
+ * HTML whenever XML fails, as its reading system reads it as HTML. One declared as XHTML falls
+ * back only when it is not XML at all; otherwise it throws, and the chapter is left as it is.
+ */
+export function parseContent(text: string, options: { declaredHtml?: boolean } = {}): { doc: Document; html: boolean } {
+  const asHtml = (): { doc: Document; html: boolean } => ({ doc: new DOMParser().parseFromString(text, 'text/html'), html: true });
   let prepared: ReturnType<typeof forXmlParser>;
   try {
     prepared = forXmlParser(text);
   } catch (error) {
-    if (error instanceof UnreadableDtd) throw new Error(`${error.message}, so it is left as it is`, { cause: error });
-    throw error;
+    if (!(error instanceof UnreadableDtd)) throw error;
+    if (options.declaredHtml) return asHtml();
+    throw new Error(`${error.message}, so it is left as it is`, { cause: error });
   }
   try {
     const doc = parseXml(prepared.text, 'application/xhtml+xml');
@@ -246,11 +322,31 @@ export function parseContent(text: string): { doc: Document; html: boolean } {
   } catch {
     // fall through: the source is HTML or has entities XML does not know
   }
+  if (options.declaredHtml) return asHtml();
   // Never for a file with an internal subset: the HTML parser ends the declaration at its first
   // '>' and reads the rest of the subset as the page, where markup that XML reads as part of the
   // DTD (in a processing instruction, say) would become elements.
   if (prepared.subset) throw new Error('it has an internal DTD subset but is not well-formed XML, so it is left as it is');
-  return { doc: new DOMParser().parseFromString(text, 'text/html'), html: true };
+  // Nor for any file that is well-formed XML apart from entities this tool does not know (which a
+  // browser's XHTML table or an external DTD may define), or whose root is outside the XHTML
+  // namespace: whatever reads it as XML differently from HTML (a processing instruction or a
+  // CDATA section ends at its first '>' in HTML) would come alive. Only text that is not XML at
+  // all is read as HTML.
+  if (wellFormedApartFromEntities(prepared.text)) {
+    throw new Error('it is well-formed XML this tool cannot read as XHTML (an entity it does not know, or a root outside the XHTML namespace), so it is left as it is');
+  }
+  return asHtml();
+}
+
+/** Whether the text parses as XML once every reference to a name this tool does not know is a character. */
+function wellFormedApartFromEntities(text: string): boolean {
+  const known = text.replace(/&([^\s&;<>"'#][^\s&;<>"']*);/g, (reference, entity: string) => (PREDEFINED.has(entity) ? reference : '&#xfffd;'));
+  try {
+    parseXml(known, 'application/xhtml+xml');
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const XML_ENCODING = /^\s*<\?xml\s[^>]*?\bencoding\s*=\s*(["'])([^"']+)\1/;

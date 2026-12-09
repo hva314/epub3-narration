@@ -269,7 +269,7 @@ export function upgradeEpub(loaded: LoadedEpub, options: UpgradeOptions): Upgrad
     }
     let parsed: { doc: Document; html: boolean };
     try {
-      parsed = parseContent(original);
+      parsed = parseContent(original, { declaredHtml: baseType(item.mediaType) === 'text/html' });
     } catch (error) {
       warnings.push(`${item.entry}: could not be read as XHTML or HTML (${error instanceof Error ? error.message : String(error)})`);
       continue;
@@ -419,7 +419,7 @@ export function upgradeEpub(loaded: LoadedEpub, options: UpgradeOptions): Upgrad
         const text = normalized ?? (entry ? (loaded.files.has(entry) ? decodeText(loaded.files.get(entry)!, entry) : null) : null);
         if (text === null) return null;
         try {
-          return parseContent(text).doc;
+          return parseContent(text, { declaredHtml: normalized === undefined && item !== null && baseType(item.mediaType) === 'text/html' }).doc;
         } catch {
           return null;
         }

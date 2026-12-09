@@ -86,8 +86,10 @@ describe('parseContent', () => {
     expect(Array.from(p.childNodes, (n) => n.nodeValue)).toEqual(['&nbsp; ', ' &nbsp; ', '&mdash;']);
   });
 
-  it("reads a name XHTML does not define as HTML in every engine, and keeps the book's own entity declarations", () => {
-    expect(parseContent(page('<p>Done &check;</p>')).html).toBe(true);
+  it("leaves a chapter using a name XHTML 1.x does not define as it is, and keeps the book's own entity declarations", () => {
+    // Browsers know HTML5's names in a file that cites an XHTML DTD and read it as XML; read as
+    // HTML here, it could differ from what they read.
+    expect(() => parseContent(page('<p>Done &check;</p>'))).toThrow(/left as it is/);
     const own = parseContent(page('<p>&me;&nbsp;too</p>', `${XHTML11.slice(0, -1)} [ <!ENTITY me "Me"> ]>`));
     expect(own.html).toBe(false);
     expect(own.doc.getElementsByTagName('p')[0]!.textContent).toBe('Me\u00a0too');
@@ -96,7 +98,8 @@ describe('parseContent', () => {
 
   it("resolves the internal subset's entities to text itself, and external ones to nothing", () => {
     const subset = `<!DOCTYPE html [
-      <!ENTITY % remote SYSTEM "http://example.invalid/p.dtd"> %remote;
+      <!ENTITY % remote SYSTEM "http://example.invalid/p.dtd">
+      <!-- a comment; and a processing instruction: --> <?x ?>
       <!ENTITY external SYSTEM "http://example.invalid/e.xml">
       <!ENTITY public PUBLIC "-//X//Y//EN" "http://example.invalid/f.xml">
       <!ENTITY inner 'B&#38;#38;'>
@@ -160,12 +163,47 @@ describe('parseContent', () => {
     expect(() => parseContent(page('<p>&self;</p>', '<!DOCTYPE html [<!ENTITY self "x&self;">]>'))).toThrow(/nests too deeply/);
   });
 
-  it('still reads a malformed file with no internal subset as HTML', () => {
-    expect(parseContent(page('<p>Hello &undeclared; there.</p>')).html).toBe(true);
+  it('reads a chapter the book declares as HTML as HTML, as its reading system does', () => {
+    const text = '<html><body><p>Hello &check;<?x > there ?></p></body></html>';
+    expect(() => parseContent(text)).toThrow(/left as it is/);
+    expect(parseContent(text, { declaredHtml: true }).html).toBe(true);
+    expect(parseContent(`<!DOCTYPE html [<!ENTITY % p SYSTEM "p.dtd"> %p;]>${text}`, { declaredHtml: true }).html).toBe(true);
+  });
+
+  it('still reads a file that is not XML at all as HTML', () => {
+    expect(parseContent(page('<p>Hello <br> there.</p>')).html).toBe(true);
+  });
+
+  it.each([
+    ['a parameter entity reference', '<!DOCTYPE html [<!ENTITY % p SYSTEM "p.dtd"> %p; <!ENTITY u "about:blank">]>'],
+    ['a notation declaration', '<!DOCTYPE html [<!NOTATION n SYSTEM "<!ENTITY u \'javascript:void(0)\'>"> <!ENTITY u "about:blank">]>'],
+    ['an attribute-list declaration', '<!DOCTYPE html [<!ATTLIST a href CDATA "about:blank"> <!ENTITY u "about:blank">]>'],
+    ['an element declaration', '<!DOCTYPE html [<!ELEMENT a ANY> <!ENTITY u "about:blank">]>'],
+    ['a value with a %', '<!DOCTYPE html [<!ENTITY u "about:%blank">]>'],
+  ])('leaves a file whose internal subset has %s as it is', (_, doctype) => {
+    expect(() => parseContent(page('<p><a href="&u;">Hello.</a></p>', doctype))).toThrow(/left as it is/);
+  });
+
+  // A comment or processing instruction opened in one quoted value and closed in another is
+  // two values to XML, not a comment: the declarations between them still count.
+  it.each([
+    ['comment', '<!DOCTYPE html [<!ENTITY a "<!--"> <!ENTITY u "about:blank"> <!ENTITY b "-->"> <!ENTITY u "javascript:void(0)">]>'],
+    ['processing instruction', '<!DOCTYPE html [<!ENTITY a "<?"> <!ENTITY u "about:blank"> <!ENTITY b "?>"> <!ENTITY u "javascript:void(0)">]>'],
+  ])('reads declarations between a %s opened and closed in two values, as XML does', (_, doctype) => {
+    const { doc, html } = parseContent(page('<p><a href="&u;">Hello.</a></p>', doctype));
+    expect(html).toBe(false);
+    expect(doc.getElementsByTagName('a')[0]!.getAttribute('href')).toBe('about:blank');
+  });
+
+  it.each([
+    ['an entity it does not know', page('<p>Hello &check;<?x > <img src="x.png" onerror="alert(1)"/> ?></p>')],
+    ['a root outside the XHTML namespace', '<?xml version="1.0"?>\n<html><body><p>Hello.</p><![CDATA[ > <img src="x.png" onerror="alert(1)"/> ]]></body></html>'],
+  ])('leaves well-formed XML with %s as it is, rather than read it as HTML', (_, text) => {
+    expect(() => parseContent(text)).toThrow(/left as it is/);
   });
 
   it('finds the end of a doctype past quoted strings and an internal subset', () => {
-    const { doc, html } = parseContent(page('<p>A&nbsp;b</p>', '<!DOCTYPE html SYSTEM "a>b.dtd" [ <!-- don\'t ] > --> <!ATTLIST p x CDATA "]>"> ]>'));
+    const { doc, html } = parseContent(page('<p>A&nbsp;b</p>', '<!DOCTYPE html SYSTEM "a>b.dtd" [ <!-- don\'t ] > --> <?x ]> ?> <!ENTITY x "]>"> ]>'));
     expect(html).toBe(false);
     expect(doc.doctype?.systemId).toBe('a>b.dtd');
     expect(doc.getElementsByTagName('p')[0]!.textContent).toBe('A\u00a0b');

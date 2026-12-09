@@ -441,7 +441,6 @@ const chapterB = (at: string, text: string[]): string =>
 <?xml-stylesheet href="${at}/pi.xsl" type="text/xsl"?>
 <!DOCTYPE html [
   <!ENTITY % remote SYSTEM "${at}/parameter-entity.dtd">
-  %remote;
   <!ENTITY external SYSTEM "${at}/general-entity.xml">
 ]>
 ${XHTML_ROOT}
@@ -449,6 +448,24 @@ ${XHTML_ROOT}
 <body><h1>Continued</h1>
 ${paragraphs(text)}
 <p>&external;</p>
+${hostileBody(at)}
+</body></html>`;
+
+/**
+ * A parameter entity reference on the attacker, which may stand for declarations no engine here
+ * reads: core leaves this chapter as it is (no cues), and fetches nothing for it.
+ */
+const chapterD = (at: string): string =>
+  `<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html [
+  <!ENTITY % remote SYSTEM "${at}/parameter-entity-reference.dtd">
+  %remote;
+  <!ENTITY aside "An aside">
+]>
+${XHTML_ROOT}
+<head><title>Stave One, aside</title>${hostileHead(at)}</head>
+<body><h1>&aside;</h1>
+<p>&aside;, which this tool leaves as it is.</p>
 ${hostileBody(at)}
 </body></html>`;
 
@@ -471,9 +488,10 @@ body { background: url("${at}/css-url.png"); font-family: hostile; }`;
 /**
  * A book whose every part points at `at`: container.xml and the package document with external
  * DTDs and stylesheet processing instructions, markup in the title and author, manifest items on
- * the attacker, a CSS file with @import and url(), and three chapters (well-formed XML, XML with
- * external entities, and HTML) full of remote resources and scripts. The chapters hold the
- * clip's sentences, so the clip's transcript aligns with them.
+ * the attacker, a CSS file with @import and url(), and four chapters (well-formed XML, XML with
+ * external entities, HTML, and XML with a parameter entity reference) full of remote resources
+ * and scripts. The first three hold the clip's sentences, so the clip's transcript aligns with
+ * them; the fourth is left as it is.
  */
 function hostileBook(at: string, text: string[]): Uint8Array {
   const opf = `<?xml version="1.0" encoding="utf-8"?>
@@ -493,12 +511,13 @@ function hostileBook(at: string, text: string[]): Uint8Array {
 <item id="a" href="a.xhtml" media-type="application/xhtml+xml" properties="remote-resources scripted svg"/>
 <item id="b" href="b.xhtml" media-type="application/xhtml+xml" properties="remote-resources scripted svg"/>
 <item id="c" href="c.xhtml" media-type="application/xhtml+xml" properties="remote-resources scripted svg"/>
+<item id="d" href="d.xhtml" media-type="application/xhtml+xml" properties="remote-resources scripted svg"/>
 <item id="css" href="hostile.css" media-type="text/css" properties="remote-resources"/>
 <item id="remote-css" href="${at}/manifest.css" media-type="text/css"/>
 <item id="remote-audio" href="${at}/manifest.mp3" media-type="audio/mpeg"/>
 <item id="remote-image" href="${at}/manifest.png" media-type="image/png"/>
 </manifest>
-<spine><itemref idref="a"/><itemref idref="b"/><itemref idref="c"/></spine>
+<spine><itemref idref="a"/><itemref idref="b"/><itemref idref="c"/><itemref idref="d"/></spine>
 </package>`;
   const container = `<?xml version="1.0"?>
 <?xml-stylesheet href="${at}/container-pi.css" type="text/css"?>
@@ -510,11 +529,13 @@ function hostileBook(at: string, text: string[]): Uint8Array {
       { id: 'a', title: 'Stave One', body: '', raw: chapterA(at, text.slice(0, third)) },
       { id: 'b', title: 'Continued', body: '', raw: chapterB(at, text.slice(third, 2 * third)) },
       { id: 'c', title: 'The end', body: '', raw: chapterC(at, text.slice(2 * third)) },
+      { id: 'd', title: 'Aside', body: '', raw: chapterD(at) },
     ],
     toc: [
       { title: 'Stave One', href: 'a.xhtml' },
       { title: 'Continued', href: 'b.xhtml' },
       { title: 'The end', href: 'c.xhtml' },
+      { title: 'Aside', href: 'd.xhtml' },
       { title: 'Elsewhere', href: `${at}/toc.html` },
     ],
     resources: [{ href: 'hostile.css', mediaType: 'text/css', data: HOSTILE_CSS(at) }],
@@ -676,7 +697,8 @@ describe.each(ENGINES)('privacy in %s', (name, engine) => {
       await page.setInputFiles('#transcripts', reference);
       await page.click('#start');
       expect(await finished(page, 60_000)).toBeNull();
-      // Every chapter was read: each one's sentences were matched to the audio.
+      // Chapters A to C were read: each one's sentences were matched to the audio. Chapter D,
+      // with its parameter entity reference, was left as it is.
       const cue = JSON.parse((await page.evaluate(() => document.body.dataset['cue']))!) as { cues: Array<{ section: number }> };
       expect([...new Set(cue.cues.map((entry) => entry.section))].sort()).toEqual([0, 1, 2]);
       const [download] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
@@ -702,7 +724,7 @@ describe.each(ENGINES)('privacy in %s', (name, engine) => {
       expect(evil.hits).toEqual([]);
       expect(evil.connections()).toBe(0);
       await summary(
-        `${name}: privacy: a hostile book (its chapter, opened as a page, made ${canary.hits.length} requests to a server) was made with cues in all 3 chapters, ` +
+        `${name}: privacy: a hostile book (its chapter, opened as a page, made ${canary.hits.length} requests to a server) was made with cues in chapters A to C (D, with a parameter entity, left as it is), ` +
           `and nothing was sent: ${evil.hits.length} requests, ${evil.connections()} connections to that server; ${reported.length} base-uri violations reported`,
       );
     } finally {
