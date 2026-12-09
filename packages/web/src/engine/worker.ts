@@ -160,6 +160,13 @@ async function transcribe(current: Engine, track: number, file: File): Promise<v
       },
     });
     let configured: { sampleRate: number; channels: number } | null = null;
+    // Checked per packet, not per read: one read can hold minutes of audio (Chromium streams a
+    // file in large pieces, and an MP4 batch is up to 4096 packets).
+    const progress = (): void => {
+      if (performance.now() - lastProgress <= 500) return;
+      lastProgress = performance.now();
+      post({ type: 'progress', track, processedMs: Math.round((transcriber.samples / SAMPLE_RATE) * 1000) });
+    };
     if (mp4) {
       decoder.configure(mp4.config);
       configured = { sampleRate: mp4.config.sampleRate, channels: mp4.config.numberOfChannels };
@@ -168,12 +175,9 @@ async function transcribe(current: Engine, track: number, file: File): Promise<v
           if (failure) break;
           decoder.decode(new EncodedAudioChunk({ type: 'key', ...packet }));
           if (decoder.decodeQueueSize > DECODE_QUEUE) await new Promise((resolve) => decoder.addEventListener('dequeue', resolve, { once: true }));
+          progress();
         }
         if (failure) break;
-        if (performance.now() - lastProgress > 500) {
-          lastProgress = performance.now();
-          post({ type: 'progress', track, processedMs: Math.round((transcriber.samples / SAMPLE_RATE) * 1000) });
-        }
       }
     } else {
       let timestamp = 0;
@@ -190,12 +194,9 @@ async function transcribe(current: Engine, track: number, file: File): Promise<v
           decoder.decode(new EncodedAudioChunk({ type: 'key', timestamp, data: frame.data }));
           timestamp += Math.round((frame.samples * 1e6) / frame.sampleRate);
           if (decoder.decodeQueueSize > DECODE_QUEUE) await new Promise((resolve) => decoder.addEventListener('dequeue', resolve, { once: true }));
+          progress();
         }
         if (failure) break;
-        if (performance.now() - lastProgress > 500) {
-          lastProgress = performance.now();
-          post({ type: 'progress', track, processedMs: Math.round((transcriber.samples / SAMPLE_RATE) * 1000) });
-        }
       }
     }
     if (!failure && configured) await decoder.flush();
