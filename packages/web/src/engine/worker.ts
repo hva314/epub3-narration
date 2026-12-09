@@ -3,9 +3,12 @@
 // loads sherpa-onnx's WebAssembly build and the model files from this site, checks each file's
 // size and SHA-256 against the pins in core, then turns audio files into transcripts: the file is
 // read in pieces, decoded with WebCodecs, brought to 16 kHz mono and fed to the core Transcriber.
+// MP3 files are split into frames as they stream in; MP4 files (.m4a, .m4b, .mp4: AAC, or MP3
+// inside) are read from their sample tables.
 // Nothing here opens a connection anywhere but the site the page came from.
 import { FEATURES, MODELS, SAMPLE_RATE, SILERO_SETTINGS, Transcriber, VAD, VAD_BUFFER_SECONDS, type ModelFile, type ModelSpec, type Recognition } from '@epub3-narration/core/asr';
 import { GaplessTrim, Mp3Demuxer } from './mp3.ts';
+import { isMp4, openMp4 } from './mp4.ts';
 import type { FromWorker, ToWorker } from './protocol.ts';
 import { downmix, Resampler } from './resample.ts';
 
@@ -125,13 +128,18 @@ async function transcribe(current: Engine, track: number, file: File): Promise<v
     });
     const resampler = new Resampler();
     const demuxer = new Mp3Demuxer();
+    // An MP4 file's moov box says how to decode and trim it before anything is decoded.
+    const mp4 = isMp4(new Uint8Array(await file.slice(0, 12).arrayBuffer()), file.name) ? await openMp4(file, file.name) : null;
+    if (mp4 && !(await AudioDecoder.isConfigSupported(mp4.config)).supported) {
+      throw new Error(`${file.name} has ${mp4.format} audio (${mp4.config.codec}), which this browser cannot decode; use Chrome, Edge or Firefox, or convert it to MP3`);
+    }
     let trim: GaplessTrim | null = null;
     const decoder = new AudioDecoder({
       output: (data) => {
         try {
           if (failure) return;
-          // The demuxer has read the first frame before anything was decoded.
-          trim ??= new GaplessTrim(demuxer.gapless!);
+          // An MP3 demuxer has read the first frame before anything was decoded.
+          trim ??= new GaplessTrim(mp4 ? mp4.gapless : demuxer.gapless!);
           const [from, to] = trim.take(data.numberOfFrames);
           if (from === to) return;
           const planes: Float32Array[] = [];
@@ -152,25 +160,42 @@ async function transcribe(current: Engine, track: number, file: File): Promise<v
       },
     });
     let configured: { sampleRate: number; channels: number } | null = null;
-    let timestamp = 0;
-    const reader = file.stream().getReader();
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      for (const frame of demuxer.push(value)) {
-        if (failure) break;
-        if (!configured) {
-          configured = { sampleRate: frame.sampleRate, channels: frame.channels };
-          decoder.configure({ codec: 'mp3', sampleRate: frame.sampleRate, numberOfChannels: frame.channels });
+    if (mp4) {
+      decoder.configure(mp4.config);
+      configured = { sampleRate: mp4.config.sampleRate, channels: mp4.config.numberOfChannels };
+      for await (const packets of mp4.packets()) {
+        for (const packet of packets) {
+          if (failure) break;
+          decoder.decode(new EncodedAudioChunk({ type: 'key', ...packet }));
+          if (decoder.decodeQueueSize > DECODE_QUEUE) await new Promise((resolve) => decoder.addEventListener('dequeue', resolve, { once: true }));
         }
-        decoder.decode(new EncodedAudioChunk({ type: 'key', timestamp, data: frame.data }));
-        timestamp += Math.round((frame.samples * 1e6) / frame.sampleRate);
-        if (decoder.decodeQueueSize > DECODE_QUEUE) await new Promise((resolve) => decoder.addEventListener('dequeue', resolve, { once: true }));
+        if (failure) break;
+        if (performance.now() - lastProgress > 500) {
+          lastProgress = performance.now();
+          post({ type: 'progress', track, processedMs: Math.round((transcriber.samples / SAMPLE_RATE) * 1000) });
+        }
       }
-      if (failure) break;
-      if (performance.now() - lastProgress > 500) {
-        lastProgress = performance.now();
-        post({ type: 'progress', track, processedMs: Math.round((transcriber.samples / SAMPLE_RATE) * 1000) });
+    } else {
+      let timestamp = 0;
+      const reader = file.stream().getReader();
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        for (const frame of demuxer.push(value)) {
+          if (failure) break;
+          if (!configured) {
+            configured = { sampleRate: frame.sampleRate, channels: frame.channels };
+            decoder.configure({ codec: 'mp3', sampleRate: frame.sampleRate, numberOfChannels: frame.channels });
+          }
+          decoder.decode(new EncodedAudioChunk({ type: 'key', timestamp, data: frame.data }));
+          timestamp += Math.round((frame.samples * 1e6) / frame.sampleRate);
+          if (decoder.decodeQueueSize > DECODE_QUEUE) await new Promise((resolve) => decoder.addEventListener('dequeue', resolve, { once: true }));
+        }
+        if (failure) break;
+        if (performance.now() - lastProgress > 500) {
+          lastProgress = performance.now();
+          post({ type: 'progress', track, processedMs: Math.round((transcriber.samples / SAMPLE_RATE) * 1000) });
+        }
       }
     }
     if (!failure && configured) await decoder.flush();
