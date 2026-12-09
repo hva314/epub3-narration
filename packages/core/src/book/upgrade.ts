@@ -253,12 +253,6 @@ export function upgradeEpub(loaded: LoadedEpub, options: UpgradeOptions): Upgrad
   // Normalize every text document that could make the EPUB 3 invalid, and (for EPUB 2) every
   // text document, so an old doctype, text/html media type or legacy encoding cannot survive.
   const replacements = new Map<string, string>();
-  // A file is read as HTML only when every manifest item that names it says text/html: listed
-  // twice, once as XHTML, it is read as XHTML, as a reading system opening that item reads it.
-  const htmlItems = new Set<string>();
-  const otherItems = new Set<string>();
-  for (const item of loaded.pkg.items) if (item.entry) (baseType(item.mediaType) === 'text/html' ? htmlItems : otherItems).add(item.entry);
-  const declaredHtml = (entry: string): boolean => htmlItems.has(entry) && !otherItems.has(entry);
   for (const item of items.values()) {
     if (!item.entry || !textEntry(item)) continue;
     const bytes = loaded.files.get(item.entry);
@@ -275,7 +269,7 @@ export function upgradeEpub(loaded: LoadedEpub, options: UpgradeOptions): Upgrad
     }
     let parsed: { doc: Document; html: boolean };
     try {
-      parsed = parseContent(original, { declaredHtml: declaredHtml(item.entry) });
+      parsed = parseContent(original);
     } catch (error) {
       warnings.push(`${item.entry}: could not be read as XHTML or HTML (${error instanceof Error ? error.message : String(error)})`);
       continue;
@@ -425,7 +419,7 @@ export function upgradeEpub(loaded: LoadedEpub, options: UpgradeOptions): Upgrad
         const text = normalized ?? (entry ? (loaded.files.has(entry) ? decodeText(loaded.files.get(entry)!, entry) : null) : null);
         if (text === null) return null;
         try {
-          return parseContent(text, { declaredHtml: normalized === undefined && declaredHtml(entry) }).doc;
+          return parseContent(text).doc;
         } catch {
           return null;
         }

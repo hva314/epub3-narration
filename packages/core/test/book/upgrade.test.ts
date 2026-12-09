@@ -67,7 +67,8 @@ describe('upgradeEpub', () => {
           title: 'One',
           mediaType: 'text/html',
           body: '',
-          raw: '<html><body><p>One sentence with <b>markup</b>. Another one.</p></body></html>',
+          // Not XML (an unclosed <br>), so it is read as HTML.
+          raw: '<html><body><p>One sentence with <b>markup</b>.<br> Another one.</p></body></html>',
         },
       ],
     });
@@ -79,20 +80,49 @@ describe('upgradeEpub', () => {
     expect(opf).not.toContain('media-type="text/html"');
   });
 
-  it('reads a file the manifest lists twice, as XHTML and as text/html, as XHTML', async () => {
-    // Well-formed XML this tool leaves as it is (a name only HTML5 defines, in a file citing the
-    // XHTML DTD). Read as HTML, the <i> an XML parser keeps inside the processing instruction
-    // would be an element; the spine item says XHTML, so a reading system never reads it so.
-    const raw =
-      '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">\n' +
-      '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>One</title></head><body><p>Done &check; here.<?x > <i id="hidden">marker</i> ?></p></body></html>';
+  // Well-formed XML this tool leaves as it is (a name only HTML5 defines, in a file citing the
+  // XHTML DTD). Read as HTML, the <i> an XML parser keeps inside the processing instruction would
+  // be an element: however the manifest names the file, it must not be read so.
+  const hiddenInPi =
+    '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">\n' +
+    '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>One</title></head><body><p>Done &check; here.<?x > <i id="hidden">marker</i> ?></p></body></html>';
+  const noHiddenElement = (up: ReturnType<typeof upgradeEpub>): void => {
+    for (const section of up.source.sections) expect(section.open()?.getElementById('hidden') ?? null).toBeNull();
+  };
+
+  it.each([
+    ['as text/html only', { chapters: [{ id: 'ch1', title: 'One', body: '', raw: hiddenInPi, mediaType: 'text/html' }] }, 'ch1.xhtml'],
+    [
+      'twice, as XHTML and as text/html',
+      {
+        chapters: [{ id: 'ch1', title: 'One', body: '', raw: hiddenInPi }],
+        resources: [{ id: 'again', href: 'ch1.xhtml', mediaType: 'text/html', data: '', missing: true }],
+      },
+      'ch1.xhtml',
+    ],
+    [
+      'twice, as XHTML under a percent-encoded name and as text/html',
+      {
+        chapters: [{ id: 'ch1', title: 'One', body: '', raw: hiddenInPi, href: 'a%3Bb.xhtml' }],
+        resources: [{ id: 'again', href: 'a;b.xhtml', mediaType: 'text/html', data: '', missing: true }],
+      },
+      'a;b.xhtml',
+    ],
+  ] satisfies [string, EpubSpec, string][])('leaves well-formed XML that hides markup as it is, listed %s', async (_, spec, file) => {
+    const up = upgradeEpub(await load(buildEpub(spec)), { modified: MODIFIED, lang: 'en' });
+    noHiddenElement(up);
+    expect(up.warnings.join('\n')).toContain(`OEBPS/${file}: could not be read as XHTML or HTML`);
+  });
+
+  it('leaves a well-formed text/html chapter outside the XHTML namespace as it is, still declared text/html', async () => {
     const bytes = buildEpub({
-      chapters: [{ id: 'ch1', title: 'One', body: '', raw }],
-      resources: [{ id: 'again', href: 'ch1.xhtml', mediaType: 'text/html', data: '', missing: true }],
+      version: 2,
+      chapters: [{ id: 'ch1', title: 'One', mediaType: 'text/html', body: '', raw: '<html><body><p>One sentence with <b>markup</b>. Another one.</p></body></html>' }],
     });
     const up = upgradeEpub(await load(bytes), { modified: MODIFIED, lang: 'en' });
-    expect(up.source.sections[0]!.open()?.getElementById('hidden') ?? null).toBeNull();
-    expect(up.warnings.join('\n')).toMatch(/ch1\.xhtml: could not be read .*left as it is/);
+    expect(up.warnings.join('\n')).toMatch(/ch1\.xhtml: could not be read .*root outside the XHTML namespace.*left as it is/);
+    expect(up.source.sections[0]!.open()).toBeNull();
+    expect(new XMLSerializer().serializeToString(up.pkg.doc)).toMatch(/<item id="ch1" href="ch1\.xhtml" media-type="text\/html"/);
   });
 
   it('decodes a legacy-encoded chapter and writes it as UTF-8', async () => {

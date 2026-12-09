@@ -163,13 +163,6 @@ describe('parseContent', () => {
     expect(() => parseContent(page('<p>&self;</p>', '<!DOCTYPE html [<!ENTITY self "x&self;">]>'))).toThrow(/nests too deeply/);
   });
 
-  it('reads a chapter the book declares as HTML as HTML, as its reading system does', () => {
-    const text = '<html><body><p>Hello &check;<?x > there ?></p></body></html>';
-    expect(() => parseContent(text)).toThrow(/left as it is/);
-    expect(parseContent(text, { declaredHtml: true }).html).toBe(true);
-    expect(parseContent(`<!DOCTYPE html [<!ENTITY % p SYSTEM "p.dtd"> %p;]>${text}`, { declaredHtml: true }).html).toBe(true);
-  });
-
   it('still reads a file that is not XML at all as HTML', () => {
     expect(parseContent(page('<p>Hello <br> there.</p>')).html).toBe(true);
   });

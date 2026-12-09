@@ -294,20 +294,19 @@ function forXmlParser(text: string): { text: string; doctype: Doctype | null; su
 }
 
 /**
- * Parses a content document as XML, falling back to HTML as foliate does for malformed XHTML.
- * A chapter the book declares as HTML (`declaredHtml`, its manifest's text/html) falls back to
- * HTML whenever XML fails, as its reading system reads it as HTML. One declared as XHTML falls
- * back only when it is not XML at all; otherwise it throws, and the chapter is left as it is.
+ * Parses a content document as XML, falling back to HTML as foliate does, but only for text that
+ * is not XML at all. XML this tool cannot read as XHTML throws, and the chapter is left as it is.
+ * The decision rests on the file's bytes alone, never on the type a manifest gives it: an EPUB
+ * can name one file more than once, and readers map an href to a file in ways this tool cannot
+ * list, so no manifest entry can say how every reader will read the file.
  */
-export function parseContent(text: string, options: { declaredHtml?: boolean } = {}): { doc: Document; html: boolean } {
-  const asHtml = (): { doc: Document; html: boolean } => ({ doc: new DOMParser().parseFromString(text, 'text/html'), html: true });
+export function parseContent(text: string): { doc: Document; html: boolean } {
   let prepared: ReturnType<typeof forXmlParser>;
   try {
     prepared = forXmlParser(text);
   } catch (error) {
-    if (!(error instanceof UnreadableDtd)) throw error;
-    if (options.declaredHtml) return asHtml();
-    throw new Error(`${error.message}, so it is left as it is`, { cause: error });
+    if (error instanceof UnreadableDtd) throw new Error(`${error.message}, so it is left as it is`, { cause: error });
+    throw error;
   }
   try {
     const doc = parseXml(prepared.text, 'application/xhtml+xml');
@@ -322,7 +321,6 @@ export function parseContent(text: string, options: { declaredHtml?: boolean } =
   } catch {
     // fall through: the source is HTML or has entities XML does not know
   }
-  if (options.declaredHtml) return asHtml();
   // Never for a file with an internal subset: the HTML parser ends the declaration at its first
   // '>' and reads the rest of the subset as the page, where markup that XML reads as part of the
   // DTD (in a processing instruction, say) would become elements.
@@ -335,7 +333,7 @@ export function parseContent(text: string, options: { declaredHtml?: boolean } =
   if (wellFormedApartFromEntities(prepared.text)) {
     throw new Error('it is well-formed XML this tool cannot read as XHTML (an entity it does not know, or a root outside the XHTML namespace), so it is left as it is');
   }
-  return asHtml();
+  return { doc: new DOMParser().parseFromString(text, 'text/html'), html: true };
 }
 
 /** Whether the text parses as XML once every reference to a name this tool does not know is a character. */
