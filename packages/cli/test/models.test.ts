@@ -2,7 +2,8 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { defaultModelsDir, ensureFile, localModel, modelFor, MODELS, VAD, type ModelFile } from '../src/asr/models.ts';
+import { MODELS, VAD, type ModelFile } from '@epub3-narration/core/asr';
+import { defaultModelsDir, ensureFile, localModel, modelFor } from '../src/asr/models.ts';
 
 const temps: string[] = [];
 

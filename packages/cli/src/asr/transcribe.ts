@@ -7,10 +7,8 @@ import { CliError } from '../errors.ts';
 import type { TranscriptFile, TxSegment } from '@epub3-narration/core/book';
 import type { ModelPaths } from './models.ts';
 import { loadSherpa } from './sherpa.ts';
-import { WavParser, segment as toSegment } from '@epub3-narration/core/asr';
+import { SAMPLE_RATE as RATE, Transcriber, WavParser } from '@epub3-narration/core/asr';
 
-const RATE = 16_000;
-const WINDOW = 512;
 const PROGRESS_MS = 10_000;
 
 export interface TranscribeOptions {
@@ -36,33 +34,21 @@ export class TranscriptionCancelled extends Error {
  */
 export async function transcribeAudio(audioPath: string, track: number, options: TranscribeOptions): Promise<TranscriptFile> {
   const sherpa = await loadSherpa(options.paths, options.threads);
-  const vad = sherpa.createVad();
-  const segments: TxSegment[] = [];
-  const atoms: number[][] = [];
+  const stopped = (): void => {
+    if (options.signal?.aborted) throw new TranscriptionCancelled('transcription was stopped');
+  };
+  const transcriber = new Transcriber({
+    track,
+    model: options.paths.spec?.id ?? 'custom',
+    vad: sherpa.createVad(),
+    recognize: (samples) => sherpa.recognize(samples),
+    afterRecognition: stopped,
+    ...(options.onSegment ? { onSegment: options.onSegment } : {}),
+    onRegion: (passages, endMs) => options.onStatus?.(`heard ${passages} passages, ${Math.round(endMs / 1000)} s`),
+  });
   const text = new TextDecoder();
   let stderr = '';
-  let leftover = new Float32Array(0);
   let lastProgress = 0;
-
-  const drain = (): void => {
-    while (!vad.isEmpty()) {
-      const speech = vad.front();
-      vad.pop();
-      if (speech.samples.length === 0) continue;
-      const startMs = Math.round((speech.start / RATE) * 1000);
-      const endMs = Math.round(((speech.start + speech.samples.length) / RATE) * 1000);
-      if (endMs <= startMs) continue;
-      atoms.push([startMs, endMs]);
-      const heard = sherpa.recognize(speech.samples);
-      if (options.signal?.aborted) throw new TranscriptionCancelled('transcription was stopped');
-      const segment = toSegment(heard.text, heard.tokens, heard.timestamps, startMs, endMs);
-      if (segment) {
-        segments.push(segment);
-        options.onSegment?.(segment);
-      }
-      options.onStatus?.(`heard ${segments.length} passages, ${Math.round(endMs / 1000)} s`);
-    }
-  };
 
   const parser = new WavParser({
     onFormat(format) {
@@ -74,17 +60,8 @@ export async function transcribeAudio(audioPath: string, track: number, options:
   });
 
   function feed(samples: Float32Array): void {
-    if (options.signal?.aborted) throw new TranscriptionCancelled('transcription was stopped');
-    const joined = new Float32Array(leftover.length + samples.length);
-    joined.set(leftover, 0);
-    joined.set(samples, leftover.length);
-    let pos = 0;
-    while (pos + WINDOW <= joined.length) {
-      vad.acceptWaveform(joined.subarray(pos, pos + WINDOW));
-      pos += WINDOW;
-      drain();
-    }
-    leftover = joined.slice(pos);
+    stopped();
+    transcriber.feed(samples);
     const processed = Math.round((parser.totalSamples / RATE) * 1000);
     if (processed - lastProgress >= PROGRESS_MS) {
       lastProgress = processed;
@@ -126,15 +103,7 @@ export async function transcribeAudio(audioPath: string, track: number, options:
       throw new CliError(`ffmpeg could not decode ${audioPath} (exit ${exit.code ?? 'signal'})${stderr.trim() ? `:\n${stderr.trim()}` : ''}`);
     }
     parser.end();
-    // A VAD window is always fed whole; pad the tail so its last samples are not lost.
-    if (leftover.length > 0) {
-      const padded = new Float32Array(WINDOW);
-      padded.set(leftover.subarray(0, WINDOW), 0);
-      vad.acceptWaveform(padded);
-      leftover = new Float32Array(0);
-    }
-    vad.flush();
-    drain();
+    transcriber.end();
   } catch (error) {
     stop();
     if (error instanceof CliError || error instanceof TranscriptionCancelled) throw error;
@@ -145,19 +114,5 @@ export async function transcribeAudio(audioPath: string, track: number, options:
 
   if (options.signal?.aborted) throw new TranscriptionCancelled('transcription was stopped');
   if (parser.totalSamples === 0) throw new CliError(`${audioPath}: no audio samples were decoded`);
-  const sortedAtoms = atoms.sort((a, b) => a[0]! - b[0]!).reduce<number[][]>((out, atom) => {
-    const last = out[out.length - 1];
-    if (last && atom[0]! <= last[1]!) last[1] = Math.max(last[1]!, atom[1]!);
-    else out.push([...atom]);
-    return out;
-  }, []);
-  return {
-    version: 1,
-    track: String(track),
-    model: options.paths.spec?.id ?? 'custom',
-    audioSec: Math.round((parser.totalSamples / RATE) * 1000) / 1000,
-    wordTimes: segments.some((segment) => (segment.words?.length ?? 0) > 0),
-    segments,
-    vad: { atomsMs: sortedAtoms },
-  };
+  return transcriber.transcript();
 }

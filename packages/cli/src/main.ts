@@ -8,6 +8,8 @@ import { ZipLimitError, buildReadAlong, type ReadAlongAudioType, type ReadAlongB
 import {
   alignBook,
   alignerSentences,
+  assembleEpub,
+  audioTypeOf,
   CueFileError,
   extractSentences,
   LiveCheck,
@@ -23,11 +25,11 @@ import {
   type UpgradedBook,
 } from '@epub3-narration/core/book';
 import { parseCli, USAGE, VERSION, type CliOptions, type Lang } from './args.ts';
-import { audioTypeOf, probeDurationMs } from './audio.ts';
+import { probeDurationMs } from './audio.ts';
 import { systemNow } from './clock.ts';
 import { CliError, UsageError } from './errors.ts';
 import { loadEpub } from './epub.ts';
-import { assembleEpub, checkOutputPath, openAudio, writeEpub, type OpenAudio } from './package.ts';
+import { checkOutputPath, openAudio, writeEpub, type OpenAudio } from './package.ts';
 import { ensureModel, type EnsureModelOptions, type ModelPaths } from './asr/models.ts';
 import { transcribeAudio } from './asr/transcribe.ts';
 import { TranscriptionCancelled } from './asr/transcribe.ts';
