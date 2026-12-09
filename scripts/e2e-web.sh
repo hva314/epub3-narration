@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# The website's speech engine end to end, in real browsers: a 30-second cut of the sample
-# audiobook goes through the built site in Chromium and Firefox (Playwright), and each browser's
-# transcript is compared with the CLI's transcript of the same cut. Also checks that the page
-# and its worker request nothing but the site's own files.
+# The website end to end, in real browsers: the sample book and a 30-second cut of its audiobook
+# go through the built site in Chromium and Firefox (Playwright). From the CLI's transcript the
+# site must make the CLI's book byte for byte; listening itself, its words must be the CLI's and
+# its book must pass the CLI's checks. Also checks that the page and its worker request nothing
+# but the site's own files.
 # Needs ffmpeg, a built CLI (pnpm build), the engine from scripts/build-sherpa-wasm.sh, and
 # Playwright's Chromium and Firefox (pnpm exec playwright install chromium firefox).
 #   scripts/e2e-web.sh [work-dir]
@@ -21,9 +22,15 @@ ffmpeg -nostdin -loglevel error -ss 60 -t 30 -i "$WORK/stave1-5min.mp3" -c copy 
 node "$ROOT/packages/cli/bin/epub3-narration.mjs" transcribe "$out/clip.mp3" --lang en --threads 1 \
   --quiet -o "$out/clip.cli.json"
 
+# The CLI's book from that transcript, with a fixed date: the site must make the same bytes.
+modified=2026-01-01T00:00:00Z
+node "$ROOT/packages/cli/bin/epub3-narration.mjs" make "$WORK/carol.epub" --audio "$out/clip.mp3" \
+  --transcript "$out/clip.cli.json" --modified "$modified" --quiet -o "$out/clip.cli.epub"
+
 pnpm --dir "$ROOT/packages/web" build
 status=0
-E2E_WEB_CLIP="$out/clip.mp3" E2E_WEB_REFERENCE="$out/clip.cli.json" E2E_WEB_OUT="$out" \
+E2E_WEB_CLIP="$out/clip.mp3" E2E_WEB_REFERENCE="$out/clip.cli.json" E2E_WEB_BOOK="$WORK/carol.epub" \
+  E2E_WEB_BOOK_REFERENCE="$out/clip.cli.epub" E2E_WEB_MODIFIED="$modified" E2E_WEB_OUT="$out" \
   pnpm --dir "$ROOT" exec vitest run --config packages/web/vitest.e2e.config.ts || status=$?
 cat "$out/summary.txt" 2>/dev/null || true
 exit "$status"

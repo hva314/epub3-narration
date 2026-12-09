@@ -10,11 +10,15 @@
   <body>
     <main>
       <h1>epub3-narration</h1>
-      <p>Speech recognition test page. Your audio is read and transcribed on this device; it is not uploaded.</p>
-      <label>Audio (MP3) <input id="audio" type="file" accept=".mp3,audio/mpeg"></label>
-      <button id="start" type="button">Transcribe</button>
+      <p>Test page. The book and the audio are read and processed on this device; they are not uploaded.</p>
+      <p><label>Book (EPUB) <input id="book" type="file" accept=".epub,application/epub+zip"></label></p>
+      <p><label>Audio (MP3, in order) <input id="audio" type="file" accept=".mp3,audio/mpeg" multiple></label></p>
+      <p><label>Transcripts (optional, by track) <input id="transcripts" type="file" accept=".json,application/json" multiple></label></p>
+      <p><label>Modified (optional, ISO 8601) <input id="modified" type="text"></label></p>
+      <p><button id="start" type="button">Make the book</button> <button id="stop" type="button" disabled>Stop</button></p>
       <p id="status" role="status"></p>
-      <pre id="output"></pre>
+      <p><a id="save" hidden>Save the book</a></p>
+      <pre id="log"></pre>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
