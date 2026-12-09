@@ -343,7 +343,11 @@ start.addEventListener('click', async () => {
     $<HTMLElement>('#save-name').textContent = `${outputName(chosen.name)}, ${megabytes(made.size)}`;
     $<HTMLElement>('#save-stats').textContent = `${count(made.stats.cued)} of its ${count(made.stats.sentences)} sentences are timed to the narration.`;
     step('make', true);
-    view.done('Done. The book is ready to save.');
+    view.done('Done. Your browser is saving the book to your downloads.');
+    // Saved now, not when its maker comes back: in a private window Chromium forgets the staged
+    // book about ten minutes after it is written, and a long book is often done while no one is
+    // watching. The link stays, to save it again.
+    save.click();
     data['cue'] = JSON.stringify(made.cue);
     data['transcripts'] = JSON.stringify(made.transcripts);
     data['size'] = String(made.size);

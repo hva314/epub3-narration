@@ -246,6 +246,10 @@ const stagedBooks = (page: Page): Promise<string[]> =>
     return names;
   });
 
+/** The locks the page holds for books it may still write or save. */
+const stagedLocks = (page: Page): Promise<string[]> =>
+  page.evaluate(async () => ((await navigator.locks.query()).held ?? []).map((lock) => lock.name ?? '').filter((name) => name.startsWith('book-')));
+
 const summary = (line: string): Promise<void> => appendFile(join(out, 'summary.txt'), `${line}\n`);
 
 // --- The CSP probes -------------------------------------------------------------------------
@@ -734,7 +738,7 @@ describe.each(ENGINES)('privacy in %s', (name, engine) => {
     }
   });
 
-  it('stops: "stopped", the worker is gone, the staged book is removed, and the next run makes the book', async () => {
+  it('stops: "stopped", the worker is gone, no staged book or its lock is left, and the next run makes the book', async () => {
     const at = await site();
     const run = await open(browser);
     const { page } = run;
@@ -745,11 +749,13 @@ describe.each(ENGINES)('privacy in %s', (name, engine) => {
       await page.click('#start');
       await page.waitForFunction(() => document.body.dataset['engine'] === 'ready' || document.body.dataset['error'], undefined, { timeout: 120_000 });
       expect(await page.evaluate(() => document.body.dataset['error'] ?? null)).toBeNull();
-      // Under way: the engine is listening in its worker and the book has a file to go into.
+      // Under way: the engine is listening in its worker, and the book's lock is held. Its file is
+      // not made until listening is over (Chromium drops a file left unwritten for ten minutes in
+      // a private window).
       await expect.poll(() => page.workers().length).toBe(1);
       const worker = page.workers()[0]!;
-      // (Chromium also keeps a .crswap file beside it while it is written.)
-      expect(await stagedBooks(page)).toContainEqual(expect.stringMatching(/^book-.+\.epub$/));
+      expect(await stagedLocks(page)).toEqual([expect.stringMatching(/^book-.+\.epub$/)]);
+      expect(await stagedBooks(page)).toEqual([]);
       const gone = worker.waitForEvent('close', { timeout: 10_000 });
       gone.catch(() => undefined); // awaited below; this only keeps an earlier failure from leaving it unhandled
       await page.click('#stop');
@@ -758,6 +764,7 @@ describe.each(ENGINES)('privacy in %s', (name, engine) => {
       await gone;
       expect(page.workers()).toEqual([]);
       await expect.poll(() => stagedBooks(page), { timeout: 10_000 }).toEqual([]);
+      await expect.poll(() => stagedLocks(page), { timeout: 10_000 }).toEqual([]);
 
       // Again, on the clip: a new engine starts, listens and the book is made.
       await page.setInputFiles('#audio', clip);
@@ -769,7 +776,7 @@ describe.each(ENGINES)('privacy in %s', (name, engine) => {
       expect(await violations(page)).toEqual([]);
       expect(run.errors).toEqual([]);
       onlyTheSite(at, run);
-      await summary(`${name}: privacy: Stop while listening to the first stave (30 min): "stopped", worker closed, staged book removed; the next run made the book`);
+      await summary(`${name}: privacy: Stop while listening to the first stave (30 min): "stopped", worker closed, no staged book or lock left; the next run made the book`);
     } finally {
       await run.context.close();
       await at.close();

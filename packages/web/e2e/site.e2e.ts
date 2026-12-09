@@ -100,7 +100,7 @@ interface Run {
   transcripts: Transcript[];
 }
 
-/** Makes the book on the site's page, saves it as a person would, and returns what happened. */
+/** Makes the book on the site's page, takes the download it starts, saves it again, and returns what happened. */
 async function make(browser: Browser, inputs: { transcripts?: string }): Promise<Run> {
   const context = await browser.newContext({ acceptDownloads: true });
   const requested: string[] = [];
@@ -116,13 +116,17 @@ async function make(browser: Browser, inputs: { transcripts?: string }): Promise
   if (inputs.transcripts) await page.setInputFiles('#transcripts', inputs.transcripts);
   await page.$eval('#modified', (input, value) => ((input as HTMLInputElement).value = value), modified);
   const started = performance.now();
+  // The page saves the book itself as soon as it is made.
+  const automatic = page.waitForEvent('download', { timeout: 240_000 });
   await page.click('#start');
   await page.waitForFunction(() => document.body.dataset['done'] || document.body.dataset['error'], undefined, { timeout: 240_000 });
   const seconds = (performance.now() - started) / 1000;
   expect(await page.evaluate(() => document.body.dataset['error'] ?? null)).toBeNull();
-  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
+  const download = await automatic;
   expect(download.suggestedFilename()).toBe('carol (read-along).epub');
   const epub = new Uint8Array(await readFile((await download.path())!));
+  const [again] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
+  expect(new Uint8Array(await readFile((await again.path())!))).toEqual(epub);
   const transcripts = JSON.parse((await page.evaluate(() => document.body.dataset['transcripts']))!) as Transcript[];
   return { page, workers, requested, errors, seconds, epub, transcripts };
 }

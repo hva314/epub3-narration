@@ -44,7 +44,11 @@ async function hold(name: string): Promise<() => void> {
   return release;
 }
 
-/** Opens a file for a book of about `bytes` bytes, after checking the browser will hold it; `id` names it. */
+/**
+ * Readies a file for a book of about `bytes` bytes, after checking the browser will hold it; `id`
+ * names it. The file is created at the first write, not here: Chromium drops a writable that sits
+ * unused for about ten minutes in a private window, and listening to a long book takes longer.
+ */
 export async function stage(bytes: number, id: string): Promise<Staged> {
   const { quota, usage } = await navigator.storage.estimate();
   if (quota !== undefined && usage !== undefined && quota - usage < bytes) {
@@ -53,20 +57,28 @@ export async function stage(bytes: number, id: string): Promise<Staged> {
   const root = await navigator.storage.getDirectory();
   const name = `${PREFIX}${id}.epub`;
   const release = await hold(name);
-  const handle = await root.getFileHandle(name, { create: true });
-  const writable = await handle.createWritable();
-  let open = true;
+  let file: Promise<{ handle: FileSystemFileHandle; writable: FileSystemWritableFileStream }> | null = null;
+  const open = () =>
+    (file ??= (async () => {
+      const handle = await root.getFileHandle(name, { create: true });
+      return { handle, writable: await handle.createWritable() };
+    })());
+  let writing = true;
   return {
     // The zip writer's chunks are on ordinary ArrayBuffers; copy anything else.
-    write: (chunk) => writable.write(chunk.buffer instanceof ArrayBuffer ? (chunk as Uint8Array<ArrayBuffer>) : new Uint8Array(chunk)),
+    async write(chunk) {
+      const { writable } = await open();
+      await writable.write(chunk.buffer instanceof ArrayBuffer ? (chunk as Uint8Array<ArrayBuffer>) : new Uint8Array(chunk));
+    },
     async finish() {
-      open = false;
+      const { handle, writable } = await open();
+      writing = false;
       await writable.close();
       return handle.getFile();
     },
     async discard() {
-      if (open) await writable.abort().catch(() => undefined);
-      open = false;
+      if (file && writing) await file.then(({ writable }) => writable.abort()).catch(() => undefined);
+      writing = false;
       await root.removeEntry(name).catch(() => undefined);
       release();
     },
