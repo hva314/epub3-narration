@@ -4,7 +4,7 @@
 // whole command surface can be exercised without spawning a process.
 import { mkdir, readFile, realpath, stat, writeFile, rename, rm } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { buildReadAlong, type ReadAlongAudioType, type ReadAlongBuildCue } from '@epub3-narration/core';
+import { ZipLimitError, buildReadAlong, type ReadAlongAudioType, type ReadAlongBuildCue } from '@epub3-narration/core';
 import { parseCli, USAGE, VERSION, type CliOptions, type Lang } from './args.ts';
 import { audioTypeOf, probeDurationMs } from './audio.ts';
 import { systemNow } from './clock.ts';
@@ -291,6 +291,12 @@ async function packageCue(
   }
 }
 
+/** Rewords the zip size limit for someone making a book. */
+function tooLarge(error: unknown): never {
+  if (error instanceof ZipLimitError) throw new CliError(`the book is too large: ${error.message}. Use audio at a lower bit rate, or split the book.`);
+  throw error;
+}
+
 /** Builds the overlays and streams the book, with every audio file already open. */
 async function buildBook(
   cue: CueFile,
@@ -319,7 +325,7 @@ async function buildBook(
   const output = resolve(io.cwd, options.output ?? defaultOutput(loaded.path, 'make'));
   checkOutputPath(loaded.path, output);
   const input = { loaded, upgraded, built, audio, modified: isoDate(options.modified) };
-  const result = await writeEpub(output, (sink) => assembleEpub(input, sink), {
+  const result = await writeEpub(output, (sink) => assembleEpub(input, sink).catch(tooLarge), {
     force: options.force,
     ...(options.verify === false
       ? {}

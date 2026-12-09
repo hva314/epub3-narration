@@ -163,7 +163,7 @@ export async function writeZip(entries: readonly ZipEntry[], sink: ZipSink, opti
     centralSize += CENTRAL + entry.nameBytes.length;
   }
   const total = offset + centralSize + END;
-  if (total > maxBytes) throw new ZipLimitError(`the zip would be ${total} bytes; without ZIP64 it can be at most ${maxBytes}`);
+  if (total > maxBytes) throw new ZipLimitError(`the zip would be ${total} bytes (${(total / 2 ** 30).toFixed(2)} GiB); without ZIP64 it can be at most ${maxBytes} bytes`);
 
   let written = 0;
   const put = async (bytes: Uint8Array) => {

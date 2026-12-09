@@ -243,7 +243,8 @@ file.
 
 ## Limits
 
-- The output is built in memory and capped at 2 GiB.
+- The output must stay under 4 GiB, the most a zip without ZIP64 can hold. Audio streams from disk
+  into the book, so memory use does not grow with the size of the audio.
 - `--model-dir` with `--no-download` still needs `silero_vad.onnx` in that folder or in the cache.
 
 ## Reading systems
