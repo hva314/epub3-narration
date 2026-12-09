@@ -66,6 +66,13 @@ jobs:
             ~/.cache/epub3-narration/e2e
           key: pages-inputs-${{ hashFiles('scripts/sample.sh', 'packages/core/src/asr/models.ts') }}
       - run: pnpm install --frozen-lockfile
+      # The notices page copies licence texts from the engine's sources, which are on disk only
+      # when the engine was built in this run (the cache holds its output alone). It runs after
+      # the save, so a stale page fails the run without throwing the build away. On every run,
+      # pnpm check (CI) compares the page's versions with their pins.
+      - name: Check the notices page against the engine's sources
+        if: steps.engine.outputs.cache-hit != 'true'
+        run: node scripts/web-notices.mjs --check
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium firefox
 

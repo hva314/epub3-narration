@@ -16,7 +16,7 @@
     "coverage": "vitest run --coverage",
     "typecheck": "pnpm -r --no-bail typecheck",
     "lint": "eslint .",
-    "check": "node scripts/check-repo.mjs && node scripts/notices.mjs --check",
+    "check": "node scripts/check-repo.mjs && node scripts/notices.mjs --check && node scripts/web-notices.mjs --pins",
     "notices": "node scripts/notices.mjs",
     "verify": "pnpm typecheck && pnpm lint && pnpm check && pnpm coverage && pnpm build",
     "readme-assets": "bash scripts/readme-assets/build.sh"
