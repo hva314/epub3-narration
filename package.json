@@ -18,7 +18,8 @@
     "lint": "eslint .",
     "check": "node scripts/check-repo.mjs && node scripts/notices.mjs --check",
     "notices": "node scripts/notices.mjs",
-    "verify": "pnpm typecheck && pnpm lint && pnpm check && pnpm coverage && pnpm build"
+    "verify": "pnpm typecheck && pnpm lint && pnpm check && pnpm coverage && pnpm build",
+    "readme-assets": "bash scripts/readme-assets/build.sh"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -27,8 +28,10 @@
     "@vitest/eslint-plugin": "1.6.28",
     "eslint": "10.15.0",
     "fast-check": "4.11.0",
+    "fflate": "0.8.3",
     "globals": "17.14.0",
     "jsdom": "31.0.1",
+    "playwright": "1.65.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "vitest": "5.1.2"
