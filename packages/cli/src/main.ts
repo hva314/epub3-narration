@@ -96,7 +96,8 @@ function resolveTrackPath(baseDir: string, path: string): string {
 /** Whether `path` is `dir` or inside it. */
 function within(dir: string, path: string): boolean {
   const rel = relative(dir, path);
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+  // A name like "..intro.mp3" is inside; only a ".." path segment leaves the folder.
+  return rel === '' || (rel.split(sep)[0] !== '..' && !isAbsolute(rel));
 }
 
 /**

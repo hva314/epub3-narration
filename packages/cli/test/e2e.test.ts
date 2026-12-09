@@ -247,6 +247,19 @@ describe('epub3-narration end to end', () => {
     await expect(stat(out)).rejects.toThrow();
   });
 
+  it('reads cue file audio in its folder whose name starts with two dots', async () => {
+    const { dir, book, tx, audio } = await fixture();
+    const cues = join(dir, 'book.cues.json');
+    expect((await run(['align', book, '--audio', audio, '--transcript', tx, '--lang', 'en', '-o', cues], dir)).code).toBe(0);
+    await writeFile(join(dir, '..intro.m4a'), await readFile(audio));
+    const cue = JSON.parse(await readFile(cues, 'utf8')) as { tracks: Array<{ path: string }> };
+    cue.tracks[0]!.path = '..intro.m4a';
+    await writeFile(cues, JSON.stringify(cue));
+    const built = await run(['build', book, '--cues', cues, '--modified', MODIFIED, '-o', join(dir, 'out.epub')], dir);
+    expect(built.warnings.join('\n')).toBe('');
+    expect(built.code).toBe(0);
+  });
+
   it('reads cue file audio outside its folder with --trust-cue-paths, and lists it', async () => {
     const { dir, book, cues } = await outsideTrack('symlink');
     const trusted = await run(['build', book, '--cues', cues, '--trust-cue-paths', '--modified', MODIFIED, '-o', join(dir, 'out.epub')], dir);
